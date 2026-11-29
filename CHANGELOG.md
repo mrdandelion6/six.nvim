@@ -1,5 +1,19 @@
 # Change Log
 
+### v3.0
+- **Bootstrap installers**: One command sets up everything. `install/bootstrap.sh` supports Arch , Ubuntu/Debian and Rocky/RHEL , with or without sudo (system mode uses pacman , local mode puts pinned binaries in `~/.local/bin` , and builds nvim from source when glibc is too old). LaTeX and molten have their own scripts. Versions are pinned in `install/versions.env` , and a notes section at the end reports outdated tools and leftover copies.
+- **Much better Windows support**: New `install/bootstrap.ps1` for PowerShell , no admin or MSYS2 needed (installs missing tools with scoop). `:terminal` uses MSYS2 bash when installed , treesitter parsers compile with gcc / clang / zig instead of looking for MSVC , and fuzzy finding works again. Rewrote the Windows guide. Molten and LaTeX stay Linux only.
+- **Neovim 0.12 and treesitter main**: Moved from the archived treesitter `master` branch to `main`. tree-sitter and stylua are pinned in an nvim-only bin dir that always wins on nvim's PATH.
+- **Telescope replaced by fzf-lua**: Faster finding with `fd` , zoxide + fd navigation with `<leader>fp` , command search with `<leader>fc`. Background searches pause when the picker is hidden instead of eating CPU.
+- **Memory and process picker**: The status line shows how much memory nvim and its child processes use. `<leader>fm` lists them and can kill them.
+- **Notebook improvements**: The nvim python venv is made with `uv`. Saving `.ipynb` no longer freezes nvim , kernels start in the background with a spinner , python cells in `.md` / `.qmd` are formatted with ruff , cell diagnostics clear properly , and images render again.
+- **Local settings**: The keyboard layout now lives in a shared file (`~/.config/editor/layout`) that vim , bash and fish also read. `venv_path` can use variables like `$envdir` (warns instead of guessing when it's empty). LaTeX , molten and markdown images are toggled per machine.
+- **Formatting**: Faster formatting with `prettierd` and `ruff` , `.qmd` files get formatted , and files without indent rules (ex. csv) no longer get mangled on save.
+- **Terminals**: No terminal opens automatically on startup anymore. Terminal windows show relative line numbers , and the terminal header only takes the directory the shell sends (OSC 51).
+- **Yanking and clipboard**: `:Yp` / `:Yf` yank the file path (and name) , `yp` does it for an oil entry , and `<leader>y` yanks with newlines removed (good for copying out of terminals). OSC 52 copying over SSH.
+- **Status line**: Shows the git repo root consistently , terminal mode is orange , and the file path moved out of the global status line.
+- **Smaller things**: Symlinks open their real file , lots of new LaTeX , CUDA and C++ snippets , stylua config moved to the dotfiles , and cursor centering no longer lags or skips lines.
+
 ### v2.0
 - **Jupyter notebooks & code execution**: Major feature addition - execute code cells in `.ipynb` , `.md` , and `.qmd` files using Jupyter kernels via `molten.nvim` and `quarto.nvim`. Navigate cells with `]]`/`[[` , run with `<leader>rc`. Currently Linux-only.
 - **Treesitter text objects**: Added custom text objects for markdown code cells - select with `ac`/`ic` , jump between cells , and navigate functions

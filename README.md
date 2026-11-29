@@ -1,4 +1,4 @@
-# six.nvim ![Version](https://img.shields.io/badge/version-2.0-blue)
+# six.nvim ![Version](https://img.shields.io/badge/version-3.0-blue)
 
 welcome to my custom configuration for neovim. this configuration was originally forked from **kickstart.nvim** but has been greatly changed.
 
@@ -59,7 +59,7 @@ this is an all purpose configuration with a focus on coding in many different pr
 
 i code primarily using colemak-dh on ZSA's Moonlander keyboard (check out my [keyboard config](https://github.com/mrdandelion6/ViMak-Moonlander)) , and when i have to use a regular staggered keyboard i use qwerty. for this reason , i made a user command: _ToggleColemak_ , which lets you swap between different key layouts instantly. you can find it in `lua/core/keymaps.lua`. you can also press `<leader>tc` to trigger it.
 
-going into colemak-dh layout swaps your movement keys from **hjkl to knei**. this include buffer jumping , telescope , and everything else i could remember where movement is involved. here is a list of keys swapped:
+going into colemak-dh layout swaps your movement keys from **hjkl to knei**. this include buffer jumping , the fuzzy finder , and everything else i could remember where movement is involved. here is a list of keys swapped:
 
 ```bash
 # pressing the left key (in []) triggers the action for key on the right
@@ -89,7 +89,7 @@ these remaps affect key sequences as well. see [keymaps.lua](lua/core/keymaps.lu
 
 you will find a file `.localsettings_template.json` in the root of this repo. upon running `nvim` for the first time with this configuration , a file `.localsettings.json` will be generated. this file allows for persistent local settings that won't push to the repo. for example , when you toggle to colemak-dh from qwerty , your next `nvim` session will remember that you are currently on colemak.
 
-you can also edit the **"notes_path"** json key to point to the path of any text notes you want to frequently look at. for instance , i have a big repo of all my various coding notes: [learn-to-code](https://github.com/mrdandelion6/learn-to-code). pressing `<leader>fn` opens a telescope that will search through my notes repo. i find myself using this very often , if i ever forget anything and want a quick `man` like seach , or if i want to jot something new down. feel free to clone my learn-to-code repo and use it.
+you can also edit the **"notes_path"** json key to point to the path of any text notes you want to frequently look at. for instance , i have a big repo of all my various coding notes: [learn-to-code](https://github.com/mrdandelion6/learn-to-code). pressing `<leader>fn` opens a fuzzy finder that searches through my notes repo. i find myself using this very often , if i ever forget anything and want a quick `man` like seach , or if i want to jot something new down. feel free to clone my learn-to-code repo and use it.
 
 if you want to exclude particular file name patterns from being autoformated by `nvim` when saving buffers , then you can also add patterns in the **"exclude_autoformat"** json key.
 
