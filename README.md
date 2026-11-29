@@ -2,7 +2,7 @@
 
 welcome to my custom configuration for neovim. this configuration was originally forked from **kickstart.nvim** but has been greatly changed.
 
-![Screenshot](samples/nvim.png)
+![Screenshot](samples/3.0.png)
 
 ## latest changes
 
