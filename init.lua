@@ -41,7 +41,8 @@ vim.g.have_nerd_font = true
 -- PATH so the versions pinned in install/versions.env win over any other copy on the system
 local bootstrap_bin = vim.fn.stdpath 'data' .. '/bootstrap/bin'
 if vim.fn.isdirectory(bootstrap_bin) == 1 then
-  vim.env.PATH = bootstrap_bin .. ':' .. vim.env.PATH
+  local sep = vim.fn.has 'win32' == 1 and ';' or ':' -- windows separates PATH entries with ;
+  vim.env.PATH = bootstrap_bin .. sep .. vim.env.PATH
 end
 
 require('core.lazy').boostrap()

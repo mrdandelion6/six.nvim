@@ -46,7 +46,7 @@ local function escape_path(path)
     path = path:gsub("'", "''")
     return "'" .. path .. "'"
   else
-    -- For Unix shells, use vim's shellescape
+    -- for unix shells , use vim's shellescape
     return vim.fn.shellescape(path)
   end
 end
@@ -130,17 +130,53 @@ function M.mv(src, dst)
 end
 
 function M.set_shell()
-  if M.platform == 'windows' then
+  if M.platform ~= 'windows' then
+    return
+  end
+
+  local bash = 'C:/msys64/usr/bin/bash.exe'
+
+  -- msys2
+  if vim.fn.executable(bash) == 1 then
+    vim.opt.shell = bash
+    vim.opt.shellcmdflag = '-c'
+    vim.opt.shellquote = ''
+    vim.opt.shellxquote = ''
+    vim.opt.shellredir = '>%s 2>&1'
+    vim.opt.shellpipe = '2>&1 | tee'
+
+    -- appended so windows and scoop tools still come first
+    vim.env.PATH = vim.env.PATH .. ';C:\\msys64\\usr\\bin'
+
+  -- poopyshell
+  else
     vim.opt.shell = 'powershell'
     vim.opt.shellcmdflag = '-command'
     vim.opt.shellquote = '"'
     vim.opt.shellxquote = ''
   end
+
   -- for linux default is already /bin/bash
+end
+
+-- treesitter parsers are compiled by the tree-sitter cli. on windows it calls msvc's cl.exe
+-- unless CC names another compiler , and cl.exe usually isn't on PATH outside the
+-- developer prompt. so point CC at the first compiler we find (keeps a CC you set yourself)
+function M.set_compiler()
+  if M.platform ~= 'windows' or (vim.env.CC and vim.env.CC ~= '') then
+    return
+  end
+  for _, cc in ipairs { 'gcc', 'clang', 'zig' } do
+    if vim.fn.executable(cc) == 1 then
+      vim.env.CC = cc == 'zig' and 'zig cc' or cc
+      return
+    end
+  end
 end
 
 function M.startup()
   M.set_shell()
+  M.set_compiler()
 end
 
 return M
