@@ -8,6 +8,8 @@
 ./install/bootstrap.sh --system   # force system mode (arch with sudo only)
 ```
 
+on **windows** use `install\bootstrap.ps1` from powershell instead , see the [windows guide](../doc/windows/setup.md). the rest of this page is about the linux script.
+
 supports **Arch**, **Ubuntu/Debian**, and **Rocky/RHEL**. works with and without sudo. safe to run again to update , it never modifies or removes something that's already installed. at the end it prints a **notes** section with anything you should look at (outdated tools , leftover copies you can remove , PATH problems).
 
 ---
@@ -82,7 +84,7 @@ for **uv , rg , fd , fzf , zoxide**: any version works , so an existing copy is 
 these need the package manager , so they need sudo.
 
 - **latex**: texlive , zathura , inkscape
-- **molten/jupyter**: imagemagick , luarocks , python venv made with uv at `<venv_path>/neovim` (`venv_path` from `.localsettings.json` , default `~/.envs`) , quarto
+- **molten/jupyter**: imagemagick , luarocks , python venv made with uv at `<venv_path>/neovim` (see [venv_path](#venv_path) below) , quarto
 
 if you didn't install these initially during `bootstrap.sh` , but change your mind later , you can just run their respective scripts:
 
@@ -92,6 +94,29 @@ if you didn't install these initially during `bootstrap.sh` , but change your mi
 ```
 
 but make sure you already set up the required deps before running these.
+
+---
+
+## venv_path
+
+`venv_path` in `.localsettings.json` is the folder that holds the python venvs. nvim's own venv (only molten uses it) is `<venv_path>/neovim`. linux only , windows has no nvim venv.
+
+it can be a plain path , or use environment variables (`$VAR` or `${VAR}`) and a leading `~`. the template uses `$envdir` , the same variable my [.dotfiles](https://github.com/mrdandelion6/.dotfiles) use for venvs (set it in `~/.bash_vars`):
+
+```json
+"venv_path": "$envdir"
+"venv_path": "/mnt/hdd1/envs"
+"venv_path": "~/.envs"
+```
+
+variables are filled in first. if nothing is left (the variable is unset , or the value is empty) , the setting is invalid. there's no fallback:
+
+- **nvim** prints a warning and turns molten off (`vim.g.venv_valid` is false). everything else works normally
+- **molten.sh** explains what's wrong and asks if you want to enter a path now. if you do , it's saved to `.localsettings.json`. if not , it stops until you set the variable or the path
+
+note that nvim started from a desktop launcher instead of a terminal doesn't see variables from your `~/.bashrc` , so `$envdir` comes out empty there. use a plain path if you start nvim that way.
+
+a path that doesn't exist isn't checked , you just get the error from whatever uses it.
 
 ---
 

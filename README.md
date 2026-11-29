@@ -33,13 +33,15 @@ you will generally need the following dependencies installed and on PATH:
 - ripgrep
 - zoxide
 
-you can do a quick install for one of the following distros by just running [boostrap.sh](install/boostrap.sh):
+you can do a quick install for one of the following distros by just running [bootstrap.sh](install/bootstrap.sh):
 
 - Arch
 - Ubuntu
 - Rocky
 
 see [here](install/README.md) for instructions on running the script.
+
+on **windows** , run [bootstrap.ps1](install/bootstrap.ps1) from powershell instead , see the [windows guide](doc/windows/setup.md).
 
 for more **specific set up instructions** depending on your OS and distribution , see the guides inside `doc/`:
 
@@ -101,23 +103,22 @@ the cursor is always kept centered , even at the end of a file. normally , even 
 
 there is only one global status line instead of one per buffer. this is to keep things compact. the global status line displays the git root directory name of file in the current buffer (blank if not a repository). in return, each buffer gets its own small title at the top to indicate file name. for terminal buffers , this header corresponds to the pwd of the terminal.
 
-this is done through modifying `.bashrc` to send a signal to neovim whenever you change directory or start a shell. you must copy some of the contents of `shell/bashrc.sh` into your own `~/.bashrc` script for this to work. i have not yet implemented a windows equivalent feature :(
+this is done through modifying `.bashrc` to send a signal to neovim whenever you change directory or start a shell. you must copy some of the contents of `shell/bashrc.sh` into your own `~/.bashrc` script for this to work. my [.dotfiles](https://github.com/mrdandelion6/.dotfiles) already do this for bash and fish (the `notify_nvim` script) , on linux and in msys2 on windows. on windows 10 the signal may not get through nvim's terminal , see the [windows guide](doc/windows/setup.md#windows-10-terminal-quirks).
 
 ### runnable jupyter notebooks
 
 execute code cells in `.ipynb` , `.md` , and `.qmd` files directly in neovim using jupyter kernels. navigate between cells with `]]`/`[[` , initialize kernels with `<leader>ri` , and run cells with `<leader>rc`.
 
-**note:** this feature is currently only enabled on linux. windows support is not yet implemented. if you want to experiment with it on windows, you'll need to modify the platform check in `init.lua`.
+**note:** linux only. i don't plan on ever adding this on windows. it also needs a valid `venv_path` in `.localsettings.json` (see the [install readme](install/README.md#venv_path)).
 
 see the full guide: [doc/linux/notebooks.md](doc/linux/notebooks.md).
 
 ### latex compilation
 
-you can type and compile latex locally through neovim instead of using overleaf. this is mostly handled my the `lervag/vimtex` plugin. you will need to install the following dependencies:
+you can type and compile latex locally through neovim instead of using overleaf. this is mostly handled my the `lervag/vimtex` plugin. linux only , i don't plan on ever adding this on windows. you will need to install the following dependencies:
 
 - pdflatex
-- Zathura for linux
-- SumatraPDF for windows
+- Zathura
 
 see [doc/latex.md](doc/latex.md) for more details.
 
