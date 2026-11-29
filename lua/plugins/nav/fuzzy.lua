@@ -139,14 +139,24 @@ return {
         -- from / skips /home (@home); search ~ directly for that, or :FuzzyAll
         table.insert(args, '--one-file-system')
       end
+      -- the excludes go in an ignore file instead of one --exclude flag each. ~150 flags
+      -- made the command longer than cmd.exe's ~8k limit on windows (fzf-lua runs it
+      -- through cmd.exe there , and embeds it twice) , so <leader>ff failed with
+      -- "command line is too long". gitignore syntax , same patterns as the flags were
+      local lines = {}
       for _, dir in ipairs(excluded_dirs) do
         -- trailing slash: only exclude directories, not files with this name
-        table.insert(args, '--exclude ' .. vim.fn.shellescape(dir .. '/'))
+        table.insert(lines, dir .. '/')
       end
       for _, ext in ipairs(excluded_exts) do
-        table.insert(args, '--exclude ' .. vim.fn.shellescape('*.' .. ext))
-        table.insert(args, '--exclude ' .. vim.fn.shellescape('*.' .. ext:upper()))
+        table.insert(lines, '*.' .. ext)
+        table.insert(lines, '*.' .. ext:upper())
       end
+      local ignore_file = vim.fn.stdpath 'cache' .. '/fd-excludes'
+      vim.fn.mkdir(vim.fn.stdpath 'cache', 'p')
+      vim.fn.writefile(lines, ignore_file)
+      -- double quotes and forward slashes work in both sh and cmd.exe
+      table.insert(args, '--ignore-file "' .. ignore_file:gsub('\\', '/') .. '"')
       return table.concat(args, ' ')
     end
 
