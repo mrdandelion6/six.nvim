@@ -1,0 +1,58 @@
+# local settings
+
+settings that differ between machines live in `.localsettings.json` in the root of the config. it's gitignored , so nothing in it gets pushed to the repo.
+
+the first time you run `nvim` , it's generated from [.localsettings_template.json](../../.localsettings_template.json). after that it's yours to edit. the file is read once on startup ([local_settings.lua](../../lua/core/local_settings.lua)) , so restart nvim after changing it.
+
+```json
+{
+    "exclude_autoformat": ["ViMak%-Moonlander/src/keymap%.c$"],
+    "venv_path": "$envdir",
+    "notes_path": "~/code/projects/learn-to-code",
+    "custom_clang_format": false,
+    "molten_support": false,
+    "latex_support": false,
+    "render_markdown_images": false,
+    "keyboard_layout_path": "~/.config/editor/layout"
+}
+```
+
+## fields
+
+### venv_path
+
+the folder that holds the python venvs. nvim's own venv is `<venv_path>/neovim` , and only molten uses it. it can use environment variables (`$VAR` / `${VAR}`) and a leading `~`. required on linux , ignored on windows.
+
+see the [install readme](../../install/README.md#venv_path) for the full rules.
+
+### keyboard_layout_path
+
+the file that stores whether you're on `colemak` or `qwerty`. defaults to `~/.config/editor/layout` when missing or empty. see [colemak_layout.md](colemak_layout.md).
+
+### notes_path
+
+a folder of notes you want to search often. `<leader>fn` opens a fuzzy finder over it. i point it at my [learn-to-code](https://github.com/mrdandelion6/learn-to-code) notes repo , feel free to clone it and use it too.
+
+### exclude_autoformat
+
+a list of lua patterns. files whose path matches one aren't formatted on save. note these are [lua patterns](https://www.lua.org/manual/5.1/manual.html#5.4.1) , not globs or regex , so escape `-` and `.` with `%`.
+
+### custom_clang_format
+
+when `true` , c / c++ files are formatted with your own `.clang-format` file instead of the config's built-in style. see [conform.lua](../../lua/plugins/language_support/conform.lua).
+
+### molten_support
+
+when `true` , loads molten for running code cells in notebooks. also needs a valid `venv_path`. linux only. see [notebooks.md](notebooks.md).
+
+### latex_support
+
+when `true` , loads vimtex for writing and compiling latex. linux only. see [latex.md](latex.md).
+
+### render_markdown_images
+
+when `true` , images in markdown / quarto files are rendered inline (image.nvim , needs a terminal that supports the kitty graphics protocol , like wezterm or kitty). molten's cell output images show either way.
+
+### shell
+
+not in the template. set it to override the shell `:terminal` uses , for example `"shell": "fish"`.

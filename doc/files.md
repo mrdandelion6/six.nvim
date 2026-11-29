@@ -1,114 +1,92 @@
 # config files
 
-here is a breakdown of the files in my config and what they are for.
+a quick overview of what each file in the config is for.
 
 ```
+init.lua
 lua/
-├── core/
-│   ├── autocmds.lua
-│   ├── cmds.lua
-│   ├── keymaps.lua
-│   ├── lazy.lua
-│   ├── options.lua
-│   ├── platform.lua
-│   ├── ui.lua
-│   └── utils.lua
-├── plugins/
-│   └── ...
-└── to_try/
+├── core/        editor setup that isn't tied to a plugin
+├── plugins/     one lazy.nvim spec per file , grouped by category
+├── snippets/    custom luasnip snippets
+├── to_try/      leftovers from kickstart.nvim i haven't tried yet
+└── local/       your own plugins , gitignored (optional)
+after/queries/   extra treesitter queries
+install/         bootstrap scripts
+shell/           shell snippets nvim relies on
+doc/             these docs
 ```
 
-note that `to_try/` contains configuration from the originally forked **kickstart.nvim** that i'm not using yet but intending to check out in the future.
+## init.lua
+
+the entry point. sets the leader key , puts the pinned tools from `install/` first on nvim's PATH , loads every `core/` module in order , then hands the `plugins/` folders to lazy.nvim.
 
 ## lua/core/
 
-here's a list of files that are in `lua/core/`:
+editor setup that isn't tied to any plugin. if something is about a specific plugin (its keymaps , commands or autocommands) , it lives in that plugin's file under `plugins/` instead.
 
-### autocmds.lua
-
-Sets up Neovim autocommands and utility functions:
-
-- **netrw key fix** - removes `<C-l>` mapping from netrw so it doesn't conflict with window navigation
-- **yank highlighting** - briefly highlights text when copying
-- **git root tracking** - automatically detects and stores the current git repository name in `vim.g.git_root`
-- **disable formatting command** - adds `:DisableFormatting` to turn off LSP auto-formatting for the current buffer
-- **always center cursor** - keeps the cursor vertically centered in the window during navigation
-
-### cmds.lua
-
-defines custom neovim commands:
-
-- **Vr** - shorthand for vertical resize: `:Vr 80` instead of `:vertical resize 80`
-- **Ww** - write file without triggering auto-formatting
-
-### keymaps.lua
-
-handles keyboard layout switching and key mappings:
-
-- **layout switching** - toggles between qwerty and colemak-dh layouts with `:ToggleColemak` or `<leader>tc`
-- **colemak remapping** - maps `knei` to `hjkl` for navigation, with comprehensive key remapping across all modes
-- **buffer jumping** - bets `<C-hjkl>` or `<C-knei>` for window navigation depending on active layout
-- **plugin integration** - updates telescope and vim-visual-multi keybinds based on current layout
-- **layout persistence** - saves current layout to `.localsettings.json` to remember preference across sessions
-- **message utilities** - `<leader>mm` to copy recent message, `<leader>mn` to open messages in new buffer
-- **yank modifications** - disables yanking for change operations (`c`, `C`) and delete key
-- **general bindings** - `<Esc>` clears search highlights, `<leader>q` opens diagnostics, terminal mode escape
-
-see [here](../readme.md#colemak-swappable) for more.
-
-### lazy.lua
-
-bootstrap module for the lazy.nvim plugin manager:
-
-- **auto-installation** - automatically clones and installs lazy.nvim if not present
-- **path setup** - adds lazy.nvim to neovim's runtime path
-- **error handling** - shows git clone errors if bootstrap fails
-- **usage notes** - use `:Lazy` to check plugin status, `:Lazy update` to update plugins
-
-### options.lua
-
-core neovim configuration and settings:
-
-- **basic ui** - line numbers (absolute + relative), mouse support, no mode display, cursor line highlighting
-- **clipboard** - syncs with system clipboard (scheduled after ui loads for faster startup)
-- **indentation** - 4-space tabs, smart indenting, break indent for wrapped lines
-- **editor behavior** - undo history persistence, fast update times, smart splits
-- **visual elements** - whitespace characters display, custom fill characters for splits, global status bar
-- **scrolling** - always centers cursor (`scrolloff = 999`)
-- **local settings** - loads `.localsettings.json` for user preferences, auto-generates from template if missing
-- **python integration** - sets virtual environment path for neovim python dependencies
-- **platform setup** - calls platform-specific startup configuration
-
-### platform.lua
-
-cross-platform utilities and platform detection:
-
-- **platform detection** - automatically detects windows, macos, or linux
-- **file operations** - `cp()` and `mv()` functions that work across platforms with proper path escaping
-- **shell configuration** - sets powershell as default on windows, keeps bash on unix systems
-- **path handling** - platform-specific path escaping (powershell vs unix shell compatibility)
-- **startup integration** - called by options.lua to apply platform-specific settings
-
-### ui.lua
-
-sets custom emoji icons for lazy plugin manager interface when nerd fonts aren't available.
-
-### utils.lua
-
-utility functions for common operations:
-
-- **deep copy** - recursively copies tables including metatables
-- **markdown mode** - detects if in special markdown mode (firenvim or md_mode environment)
-- **message copying** - press `<leader>mm` to use copy the most recent neovim message to clipboard or `<leader>mn` to open a buffer with all messages.
+| file | what it's for |
+| ---- | ------------- |
+| `options.lua` | plain vim options (line numbers , tabs , search , splits , scrolloff ...) and turns netrw off |
+| `clipboard.lua` | syncs the system clipboard , using osc 52 over ssh |
+| `local_settings.lua` | loads `.localsettings.json` and the keyboard layout file. see [local_settings.md](features/local_settings.md) |
+| `keymaps.lua` | general keymaps and the colemak-dh / qwerty toggle. see [colemak_layout.md](features/colemak_layout.md) |
+| `cmds.lua` | general user commands (`:Vr` / `:Hr` resize , `:Vst` terminal split , `:Yp` / `:Yf` yank paths) and autocommands (yank highlight , reload changed files , terminal settings ...) |
+| `cursor.lua` | keeps the cursor centered , even at the end of a file |
+| `format.lua` | everything about formatting: `:Format` , format on save and its toggles , `:W` to save without formatting |
+| `filetype.lua` | extra file extensions (`.qmd` , `.cu` , `.hip` ...) |
+| `platform.lua` | os detection and cross-platform helpers. on windows it also picks the shell (msys2 bash or powershell) and a c compiler for treesitter |
+| `lazy.lua` | installs lazy.nvim if it's missing |
+| `icons.lua` | fallback icons for the lazy ui when there's no nerd font |
+| `colors.lua` | the color palette other files use for highlights |
+| `utils.lua` | shared helpers: git root , memory usage and the process list for `<leader>fm` , copying messages |
 
 ## lua/plugins/
 
-too many.. lazy to explain them. maybe one day when i'm not so lazy i will.
+every file returns a [lazy.nvim spec](https://lazy.folke.io/spec) , and `init.lua` imports each folder as a whole. so to add a plugin , drop a new file in the folder that fits. there's no list to update.
 
-## non-config
+| folder | what's in it |
+| ------ | ------------ |
+| `editor/` | editing helpers: commenting , multicursor , todo comments ... |
+| `language_support/` | lsp , treesitter , completion , formatting (conform) , latex , csv |
+| `nav/` | finding and moving around files: fzf-lua and oil |
+| `ui/` | colorscheme , status line , which-key , notifications |
+| `workflow/` | git , debugging (dap) , sessions |
+| `notebooks/` | molten , quarto and image rendering. only loaded on linux |
+| `integrations/` | outside services , like discord presence |
 
-these files are not part of the lua configuration for neovim but may help with other things.
+some things to know when changing them:
+
+- **plugins follow the keyboard layout.** plugins with movement keys rebind themselves on the `User KeyboardLayoutChanged` event. if you add one , see [colemak_layout.md](features/colemak_layout.md#how-plugins-follow-the-layout)
+- **some plugins can be switched off per machine.** molten , vimtex and inline markdown images only load when turned on in `.localsettings.json`
+- **versions are pinned** in `lazy-lock.json`. `:Lazy update` updates them and the lockfile. restart nvim afterwards , because a plugin updated while nvim is running can throw errors until you do
+
+## lua/snippets/
+
+custom [luasnip](https://github.com/L3MON4D3/LuaSnip) snippets , one file per filetype (`cpp.lua` , `tex.lua` , `ipynb.lua`). they don't load on their own: each one is registered in [autocomplete.lua](../lua/plugins/language_support/autocomplete.lua) , so a new file needs a line there too.
+
+## lua/to_try/
+
+plugin configs from the original **kickstart.nvim** (autopairs , indent lines , linting) that i haven't tried yet. nothing here is loaded.
+
+## lua/local/
+
+not in the repo. if this folder exists , `init.lua` imports it like the `plugins/` folders. use it for plugins you only want on one machine.
+
+## after/queries/
+
+extra treesitter queries. `markdown/textobjects.scm` defines code cells as text objects , used for notebooks.
+
+## install/
+
+the bootstrap scripts that install nvim and everything it needs , plus optional setup for molten and latex. see [install/README.md](../install/README.md).
+
+## shell/
 
 ### bashrc.sh
 
-copy this into your `~/.bashrc` for features like [Terminal Buffers Keep Title as PWD](../README.md#termnal-title).
+bits to copy into your `~/.bashrc`. two of them matter for nvim:
+
+- **notify_nvim** — tells nvim the terminal's current directory whenever you `cd` , so terminal buffers show it in their header
+- **nvim()** — starts nvim with the right python venv active , needed for molten
+
+the rest is my shell welcome message , which you can skip.

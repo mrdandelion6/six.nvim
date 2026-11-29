@@ -1,6 +1,6 @@
 # notebooks
 
-once you have followed the guide for setting up the plugins for running code in jupyter notebook , markdown , and quarto files in [arch/setup.md](doc/linux/arch/setup.md) , then you can proceed with reading this guide.
+once you have followed the guide for setting up the plugins for running code in jupyter notebook , markdown , and quarto files in [arch/setup.md](../linux/arch/setup.md) , then you can proceed with reading this guide.
 
 ## quarto & markdown files
 
