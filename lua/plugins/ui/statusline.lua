@@ -34,17 +34,18 @@ return {
     local created_terminal_pwd_update = {}
 
     local function parse_terminal_request(request)
-      -- NOTE: the bash code that sends terminal requests with OSC is below:
-      --    printf '\033]51;%s\007' $(pwd)
-      -- i have tried many other variations as well, but was not able to get a
-      -- clean transfer of json or string. the requests (collected with
-      -- vim.v.termrequest), end up having some leading characters. to make a
-      -- quick work around for this with my current config , i am just going to
-      -- splice them off. hopefully one day i can figure out how to properly
-      -- send/read the OSC requests so i don't need abitrary cleaning like this.
-      local cleaned = request:sub(6)
-      cleaned = cleaned:gsub('^/home/[^/]+/', '~/')
-      return cleaned
+      -- the shell sends its directory with OSC 51 (notify_nvim in .dotfiles):
+      --    printf '\033]51;%s\007' "$PWD"
+      -- vim.v.termrequest holds the whole sequence , "\27]51;" included. TermRequest
+      -- fires for every OSC the terminal sends (ex. fish's OSC 7 and window titles) ,
+      -- so anything that isn't OSC 51 returns nil and is ignored
+      local pwd = request:match '^\27%]51;(.*)$'
+      if not pwd then
+        return nil
+      end
+      -- home as ~ , on linux (/home/me) and msys2 (/c/Users/me)
+      pwd = pwd:gsub('^/home/[^/]+', '~'):gsub('^/%a/Users/[^/]+', '~')
+      return pwd
     end
 
     local function create_terminal_pwd_update(buf)
@@ -54,7 +55,7 @@ return {
           buffer = buf,
           callback = function()
             local pwd = parse_terminal_request(vim.v.termrequest)
-            if vim.api.nvim_buf_is_valid(buf) then
+            if pwd and vim.api.nvim_buf_is_valid(buf) then
               vim.b[buf].terminal_pwd = pwd -- store pwd in bufer local variable
               vim.api.nvim_buf_call(buf, function()
                 vim.cmd 'redrawstatus!'
