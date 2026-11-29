@@ -6,17 +6,16 @@ welcome to my custom configuration for neovim. this configuration was originally
 
 ## latest changes
 
-### v2.0
+### v3.0
 
-- **jupyter notebooks & code execution**: major feature addition - execute code cells in `.ipynb` , `.md` , and `.qmd` files using jupyter kernels via `molten.nvim` and `quarto.nvim`. navigate cells with `]]`/`[[` , run with `<leader>rc`. currently linux-only.
-- **treesitter text objects**: added custom text objects for markdown code cells - select with `ac`/`ic` , jump between cells , and navigate functions
-- **formatting system overhaul**: unified formatting with lsp and conform integration. toggle per-buffer formatting with `<leader>tf`
-- **improved performance**: replaced `vim.fn.system()` with `vim.system()` for git operations , eliminating shell profile invocations and significantly reducing lag
-- **CSV rendering**: added `csvview.nvim` for readable csv display with automatic view toggling
-- **documentation refactor**: reorganized setup guides and added comprehensive notebooks documentation
-- **plugin cleanup**: removed `mini.nvim` , fixed various keybinding conflicts , improved oil.nvim integration
-- **latex snippets**: expanded snippet collection with proof environments , math commands , and custom macros
-- **bug fixes**: fixed autoformatting on new buffers , clangd arguments , csv navigation conflicts , and stylua lsp false positives
+- **bootstrap installers**: one command sets everything up. `install/bootstrap.sh` for arch , ubuntu/debian and rocky/rhel (with or without sudo) , `install/bootstrap.ps1` for windows. versions are pinned in `install/versions.env`
+- **much better windows support**: no admin or msys2 needed , missing tools come from scoop. `:terminal` uses msys2 bash when installed , treesitter parsers compile with gcc / clang / zig , and fuzzy finding works again. molten and latex stay linux only
+- **neovim 0.12 and treesitter main**: moved off the archived treesitter `master` branch. tree-sitter and stylua are pinned in an nvim-only bin dir
+- **fzf-lua instead of telescope**: faster finding with `fd` , zoxide + fd navigation with `<leader>fp` , command search with `<leader>fc`
+- **memory and process picker**: the status line shows nvim's memory use , `<leader>fm` lists its child processes and can kill them
+- **notebook improvements**: venv made with `uv` , non-blocking `.ipynb` saves and kernel startup , python cells formatted with ruff , images render again
+- **local settings**: the keyboard layout lives in a shared `~/.config/editor/layout` , `venv_path` can use variables like `$envdir` , latex / molten / markdown images toggle per machine
+- **terminals and yanking**: no terminal on startup , relative line numbers in terminals , `:Yp` / `:Yf` yank file paths , `<leader>y` yanks without newlines
 
 see more in [CHANGELOG.md](CHANGELOG.md)
 
