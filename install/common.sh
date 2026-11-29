@@ -333,3 +333,74 @@ if isinstance(value, str):
     print(value)
 " "$settings" "$key"
 }
+
+# sets a string key in .localsettings.json. the value is passed as an argument , not
+# pasted into the python code , so any path is safe
+write_local_setting_string() {
+  local key="$1" value="$2"
+  local settings="$HOME/.config/nvim/.localsettings.json"
+
+  python3 -c "
+import json, sys
+path, key, value = sys.argv[1:4]
+with open(path) as f:
+    data = json.load(f)
+data[key] = value
+with open(path, 'w') as f:
+    json.dump(data, f, indent=4)
+" "$settings" "$key" "$value"
+}
+
+# ============================================================
+#  VENV PATH
+# ============================================================
+# fills in $VAR / ${VAR} and a leading ~ in a venv_path value and prints the result.
+# unset variables become empty , so this prints nothing when nothing is left.
+# same rules as resolve_venv_path in lua/core/local_settings.lua
+expand_venv_path() {
+  local rest="$1" out="" name
+  local re='^([^$]*)\$(\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))(.*)$'
+  while [[ $rest =~ $re ]]; do
+    name="${BASH_REMATCH[3]:-${BASH_REMATCH[4]}}"
+    out+="${BASH_REMATCH[1]}${!name-}"
+    rest="${BASH_REMATCH[5]}"
+  done
+  out+="$rest"
+  # trim spaces , then a leading ~ is home
+  out="${out#"${out%%[![:space:]]*}"}"
+  out="${out%"${out##*[![:space:]]}"}"
+  [[ $out == "~"* ]] && out="$HOME${out:1}"
+  # may or may not end in a slash
+  while [[ $out == */ && $out != / ]]; do out="${out%/}"; done
+  printf '%s' "$out"
+}
+
+# sets VENV_PATH to the resolved venv_path from .localsettings.json. if it comes out
+# empty (an unset variable like $envdir , or no value at all) , explain and offer to
+# save a path now. returns 1 if it's still not set , callers should stop then
+resolve_venv_path() {
+  local raw answer new
+  raw=$(read_local_setting "venv_path")
+  VENV_PATH=$(expand_venv_path "$raw")
+  [ -n "$VENV_PATH" ] && return 0
+
+  error "venv_path in .localsettings.json is empty after filling in variables (it is \"$raw\")"
+  echo "  either set the variable it uses (ex. envdir in ~/.bash_vars) and run this again ,"
+  echo "  or enter a path now. it gets saved to .localsettings.json in place of \"$raw\""
+  if [ ! -t 0 ]; then
+    return 1
+  fi
+  read -rp "enter a path now? [y/N]: " answer
+  case $answer in
+    [Yy]*) ;;
+    *) return 1 ;;
+  esac
+  read -rp "path for python venvs: " new
+  VENV_PATH=$(expand_venv_path "$new")
+  if [ -z "$VENV_PATH" ]; then
+    error "that's empty too"
+    return 1
+  fi
+  write_local_setting_string venv_path "$new"
+  success "saved venv_path = $new to .localsettings.json"
+}

@@ -68,12 +68,14 @@ sudo apt install libmagickwand-dev lua5.1 liblua5.1-0-dev
 the venv is created with [uv](https://github.com/astral-sh/uv) at `<venv_path>/neovim`, where `venv_path` comes from `.localsettings.json`:
 
 ```json
-"venv_path": "~/.envs"
+"venv_path": "$envdir"
 ```
+
+it can be a plain path or use variables like `$envdir` (see [venv_path](../../../install/README.md#venv_path)).
 
 ```bash
 # create a virtual environment (uv downloads python 3.14 if it isn't installed)
-uv venv --python 3.14 ~/.envs/neovim # path matters , must match venv_path
+uv venv --python 3.14 "$envdir/neovim" # path matters , must match venv_path
 
 # install the following deps (uv venvs have no pip inside , use uv pip)
 uv pip install --python ~/.envs/neovim/bin/python pynvim jupyter_client cairosvg plotly kaleido pnglatex pyperclip nbformat jupytext jupyter jupyterlab

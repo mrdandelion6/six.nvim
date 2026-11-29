@@ -36,20 +36,18 @@ install_molten() {
   fi
 
   # same location nvim uses for python3_host_prog: <venv_path>/neovim
-  local venv_path
-  venv_path=$(read_local_setting "venv_path")
-  if [ -z "$venv_path" ]; then
-    venv_path="$HOME/.envs"
-    warn "venv_path not set in .localsettings.json — using $venv_path"
+  if ! resolve_venv_path; then
+    error "venv_path has to be set before molten can be installed"
+    return 1
   fi
-  venv_path="${venv_path/#\~/$HOME}"
-  local venv="${venv_path%/}/neovim"
+  local venv_path="$VENV_PATH"
+  local venv="$venv_path/neovim"
 
   if [ -f "$venv/pyvenv.cfg" ]; then
     info "using existing python venv at $venv"
   else
     info "creating python ${NVIM_VENV_PYTHON} venv for molten at $venv..."
-    mkdir -p "${venv_path%/}"
+    mkdir -p "$venv_path"
     uv venv --python "$NVIM_VENV_PYTHON" "$venv"
   fi
   uv pip install --quiet --python "$venv/bin/python" \

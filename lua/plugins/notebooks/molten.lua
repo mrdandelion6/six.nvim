@@ -1,4 +1,5 @@
-if not vim.g.local_settings or not vim.g.local_settings.molten_support then
+-- needs the python venv too (vim.g.venv_valid , set in core/local_settings.lua)
+if not vim.g.local_settings or not vim.g.local_settings.molten_support or not vim.g.venv_valid then
   return {}
 end
 
