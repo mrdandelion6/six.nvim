@@ -72,7 +72,9 @@ vim.api.nvim_create_autocmd('BufReadPost', {
   callback = function(ev)
     local path = vim.api.nvim_buf_get_name(ev.buf)
     local real = vim.uv.fs_realpath(path)
-    if real and real ~= path then
+    -- normalize both: on windows buffer names use / but fs_realpath returns \ ,
+    -- so without this every file looked like a symlink and got reopened
+    if real and vim.fs.normalize(real) ~= vim.fs.normalize(path) then
       vim.schedule(function()
         vim.cmd('keepalt edit ' .. vim.fn.fnameescape(real))
         pcall(vim.cmd, 'bwipeout ' .. ev.buf)
