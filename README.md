@@ -59,6 +59,4 @@ you can find a breakdown of my files and what they are used for in [doc/files.md
 
 i use wezterm for my terminal since it works well for both linux and windows. you can find my configuration for wezterm on arch in my [.dotfiles repo](https://github.com/mrdandelion6/.dotfiles) , and for windows in [.winfiles repo](https://github.com/mrdandelion6/.winfiles).
 
-you can also find the background image i use for my terminal and my fastfetch configuration in my `.dotfiles` repo.
-
 reach out to me with any questions.
