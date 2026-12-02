@@ -7,7 +7,15 @@ local utils = require 'core.utils'
 vim.api.nvim_create_autocmd('VimEnter', {
   once = true,
   callback = function()
-    vim.g.start_dir = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ':p:h')
+    -- the folder of the file nvim opened , or the folder itself. a buffer
+    -- that isn't a file (a terminal , term://… , from a restored session)
+    -- gives the cwd instead
+    local name = vim.api.nvim_buf_get_name(0):gsub('^oil://', '')
+    if name == '' or name:match '^%a[%w+.-]*://' or vim.bo.buftype ~= '' and vim.fn.isdirectory(name) == 0 then
+      vim.g.start_dir = vim.fn.getcwd()
+    else
+      vim.g.start_dir = vim.fn.fnamemodify(name, ':p:h')
+    end
   end,
 })
 
