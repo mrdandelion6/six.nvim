@@ -31,7 +31,7 @@ the file that stores whether you're on `colemak` or `qwerty`. defaults to `~/.co
 
 ### notes_path
 
-a folder of notes you want to search often. `<leader>fn` opens a fuzzy finder over it. i point it at my [learn-to-code](https://github.com/mrdandelion6/learn-to-code) notes repo , feel free to clone it and use it too.
+a folder of notes you want to search often. `<leader>fl` opens a fuzzy finder over it. i point it at my [learn-to-code](https://github.com/mrdandelion6/learn-to-code) notes repo , feel free to clone it and use it too.
 
 ### exclude_autoformat
 

@@ -39,6 +39,7 @@ editor setup that isn't tied to any plugin. if something is about a specific plu
 | `icons.lua` | fallback icons for the lazy ui when there's no nerd font |
 | `colors.lua` | the color palette other files use for highlights |
 | `utils.lua` | shared helpers: git root , memory usage and the process list for `<leader>fm` , copying messages |
+| `marked_paths.lua` | the folders `<leader>ff` / `<leader>fg` search (just the cwd by default). changed with `:Mark` , `:Marks` and `<leader>fe` , saved with the session. see [zoxide.md](features/zoxide.md) |
 
 ## lua/plugins/
 
