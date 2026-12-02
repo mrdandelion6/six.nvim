@@ -56,6 +56,8 @@ require 'core.cmds'
 require 'core.cursor'
 require 'core.format'
 require 'core.filetype'
+require('core.claude').setup()
+require('core.links').setup()
 
 local specs = {
   { import = 'plugins.editor' },

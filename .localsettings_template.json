@@ -6,5 +6,6 @@
     "molten_support": false,
     "latex_support": false,
     "render_markdown_images": false,
-    "keyboard_layout_path": "~/.config/editor/layout"
+    "keyboard_layout_path": "~/.config/editor/layout",
+    "suppress_link_warnings": {}
 }

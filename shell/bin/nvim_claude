@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# nvim_claude: claude , plus a heads up to neovim when it runs inside a neovim :terminal.
+# nvim links it into ~/.local/bin on startup (core/links.lua) , and shell/nvim.bash and
+# shell/nvim.fish alias `claude` to it inside neovim terminals (so cc , cr and nt go
+# through it too). outside neovim it just runs claude. inside ($NVIM set) it also:
+#   - sends OSC 51 "claude:start;<pwd>" before claude starts and "claude:exit" after it
+#     quits , the same way notify_nvim sends the pwd. core/claude.lua uses them to list
+#     the terminal in <leader>cl and label it [claude] in the statusline
+#   - adds the nvim skill's system prompt , so claude knows it's inside neovim and can
+#     drive it without being told
+# subcommands (claude mcp , claude update , ...) and output that isn't a terminal get
+# neither , they just run claude.
+
+# not in neovim , or output going to a pipe / file: plain claude
+if [ -z "${NVIM:-}" ] || [ ! -t 1 ]; then
+    exec claude "$@"
+fi
+
+case "${1-}" in
+    agents | attach | auth | auto-mode | doctor | gateway | import | install | logs | mcp | \
+        plugin | plugins | purge | respawn | rm | setup-token | stop | kill | ultrareview | \
+        update | upgrade)
+        exec claude "$@"
+        ;;
+esac
+
+extra=()
+# the prompt sits in this repo , next to shell/: follow the ~/.local/bin link back here
+prompt_file="$(dirname "$(readlink -f "$0")")/../../claude/skills/nvim/system_prompt.md"
+# a copy instead of a link (windows) can't find its way back , use the linked skill
+[ -f "$prompt_file" ] ||
+    prompt_file="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/nvim/system_prompt.md"
+# skip it if the call already passes its own --append-system-prompt
+if [ -f "$prompt_file" ] && [[ " $* " != *" --append-system-prompt "* ]]; then
+    extra=(--append-system-prompt "$(cat "$prompt_file")")
+fi
+
+printf '\033]51;claude:start;%s\007' "$PWD"
+# a ctrl-c claude gets reaches this script too. catch it , so the script waits for
+# claude and still sends claude:exit. (a handler , not an ignore: ignoring would be
+# passed on to claude)
+trap : INT
+claude "${extra[@]}" "$@"
+status=$?
+printf '\033]51;claude:exit\007'
+exit $status

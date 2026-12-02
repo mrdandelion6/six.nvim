@@ -1,0 +1,1 @@
+You are running in a terminal buffer inside the user's Neovim, which they are using right now. $NVIM is its server address. Load the nvim skill before you read or change anything in their editor (buffers, windows, what is on screen, running commands in it, or showing them this chat).

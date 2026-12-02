@@ -34,13 +34,14 @@ return {
     local created_terminal_pwd_update = {}
 
     local function parse_terminal_request(request)
-      -- the shell sends its directory with OSC 51 (notify_nvim in .dotfiles):
+      -- the shell sends its directory with OSC 51 (shell/bin/notify_nvim):
       --    printf '\033]51;%s\007' "$PWD"
       -- vim.v.termrequest holds the whole sequence , "\27]51;" included. TermRequest
       -- fires for every OSC the terminal sends (ex. fish's OSC 7 and window titles) ,
       -- so anything that isn't OSC 51 returns nil and is ignored
       local pwd = request:match '^\27%]51;(.*)$'
-      if not pwd then
+      -- "claude:start;..." / "claude:exit" are for core/claude.lua , not a pwd
+      if not pwd or pwd:match '^claude:' then
         return nil
       end
       -- home as ~ , on linux (/home/me) and msys2 (/c/Users/me)
@@ -106,6 +107,23 @@ return {
 
     local default_b = { fg = '#000000', bg = '#cccccc' }
 
+    -- what a terminal shows instead of its buffer name: [claude] and its folder
+    -- for claude started with <leader>cc / co / cr (core/claude.lua) , else the
+    -- pwd the shell last sent (see TermRequest above) , else the folder it was
+    -- started in
+    local function terminal_label(buf, name)
+      local claude_cwd = vim.b[buf].claude_cwd
+      if claude_cwd then
+        return '[claude] ' .. vim.fn.fnamemodify(claude_cwd, ':~')
+      end
+      if vim.b[buf].terminal_pwd and vim.b[buf].terminal_pwd ~= '' then
+        return vim.b[buf].terminal_pwd
+      end
+      -- the name is term://<folder>//<pid>:<cmd>. read it from the name , not
+      -- the title , since programs (ex. claude) replace the title with their own
+      return vim.api.nvim_buf_get_name(buf):match '^term://(.-)//' or name
+    end
+
     -- section component to display the filename of buffer
     -- used for both global bar and local winbars
     local file_name = {
@@ -114,12 +132,7 @@ return {
       file_status = true,
       fmt = function(name) -- for terminal, display path of termrinal
         if vim.bo.buftype == 'terminal' then
-          local buf = vim.api.nvim_get_current_buf()
-          -- use the local buffer pwd which we set in after/plugin/statusline.lua
-          if vim.b[buf].terminal_pwd and vim.b[buf].terminal_pwd ~= '' then
-            return vim.b[buf].terminal_pwd
-          end
-          return vim.b.term_title:match 'term://(.-)//' or name
+          return terminal_label(vim.api.nvim_get_current_buf(), name)
         end
         return name
       end,
@@ -274,12 +287,7 @@ return {
             file_status = true,
             fmt = function(name) -- for terminal, display path of termrinal
               if vim.bo.buftype == 'terminal' then
-                local buf = vim.api.nvim_get_current_buf()
-                -- use the local buffer pwd which we set in after/plugin/lualine.lua
-                if vim.b[buf].terminal_pwd and vim.b[buf].terminal_pwd ~= '' then
-                  return vim.b[buf].terminal_pwd
-                end
-                return vim.b.term_title:match 'term://(.-)//' or name
+                return terminal_label(vim.api.nvim_get_current_buf(), name)
               end
               return name
             end,

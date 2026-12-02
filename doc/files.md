@@ -12,7 +12,7 @@ lua/
 └── local/       your own plugins , gitignored (optional)
 after/queries/   extra treesitter queries
 install/         bootstrap scripts
-shell/           shell snippets nvim relies on
+shell/           shell hooks for terminals inside nvim
 doc/             these docs
 ```
 
@@ -38,6 +38,8 @@ editor setup that isn't tied to any plugin. if something is about a specific plu
 | `lazy.lua` | installs lazy.nvim if it's missing |
 | `icons.lua` | fallback icons for the lazy ui when there's no nerd font |
 | `colors.lua` | the color palette other files use for highlights |
+| `links.lua` | links files from this repo into other programs' folders on startup (ex. the claude skill). never replaces what's there , warns instead. see [suppress_link_warnings](features/local_settings.md#suppress_link_warnings) |
+| `claude.lua` | claude code instances in terminal buffers (`<leader>cc` continue , `<leader>cr` resume , `<leader>co` new , `<leader>cl` list) and the link for the `nvim` skill in `claude/skills/`. skipped without `claude` installed. see [claude.md](features/claude.md) |
 | `utils.lua` | shared helpers: git root , memory usage and the process list for `<leader>fm` , copying messages |
 | `marked_paths.lua` | the folders `<leader>ff` / `<leader>fg` search (just the cwd by default). changed with `:Mark` , `:Marks` and `<leader>fe` , saved with the session. see [zoxide.md](features/zoxide.md) |
 
@@ -83,11 +85,11 @@ the bootstrap scripts that install nvim and everything it needs , plus optional 
 
 ## shell/
 
-### bashrc.sh
+shell pieces for terminals inside nvim. [links.lua](../lua/core/links.lua) links them into place on startup , and outside nvim they do nothing.
 
-bits to copy into your `~/.bashrc`. two of them matter for nvim:
-
-- **notify_nvim** — tells nvim the terminal's current directory whenever you `cd` , so terminal buffers show it in their header
-- **nvim()** — starts nvim with the right python venv active , needed for molten
-
-the rest is my shell welcome message , which you can skip.
+| file | linked to | what it's for |
+| ---- | --------- | ------------- |
+| `bin/notify_nvim` | `~/.local/bin/notify_nvim` | tells nvim the terminal's directory , so the statusline shows it |
+| `bin/nvim_claude` | `~/.local/bin/nvim_claude` | `claude` wrapper: tells nvim when claude starts and quits , and gives it the nvim skill's prompt. only linked with claude installed. see [claude.md](features/claude.md) |
+| `nvim.bash` | `~/.config/shell/nvim.bash` | calls `notify_nvim` when the directory changes , and aliases `claude` to `nvim_claude`. add `[ -f ~/.config/shell/nvim.bash ] && . ~/.config/shell/nvim.bash` to your `~/.bashrc` |
+| `nvim.fish` | `~/.config/fish/conf.d/nvim.fish` | the same for fish , which loads `conf.d` by itself |

@@ -13,7 +13,8 @@ the first time you run `nvim` , it's generated from [.localsettings_template.jso
     "molten_support": false,
     "latex_support": false,
     "render_markdown_images": false,
-    "keyboard_layout_path": "~/.config/editor/layout"
+    "keyboard_layout_path": "~/.config/editor/layout",
+    "suppress_link_warnings": {}
 }
 ```
 
@@ -56,3 +57,13 @@ when `true` , images in markdown / quarto files are rendered inline (image.nvim 
 ### shell
 
 not in the template. set it to override the shell `:terminal` uses , for example `"shell": "fish"`.
+
+### suppress_link_warnings
+
+on startup nvim links some files from this repo into other programs' folders ([links.lua](../../lua/core/links.lua)) , ex. the claude skill into `~/.claude/skills/nvim`. if something else is already there , it's left alone and you get a warning. `:SuppressLinkWarning <group>/<id>` (the warning names it) hides that warning for good by adding it here , grouped by what the link is for. `"*"` in a group's list hides all of that group's warnings.
+
+```json
+"suppress_link_warnings": {
+    "claude": ["skills/nvim"]
+}
+```

@@ -1,6 +1,7 @@
 tags
 .luarc.json
 nvim
+!claude/skills/nvim/
 **/spell/
 .netrwhist
 

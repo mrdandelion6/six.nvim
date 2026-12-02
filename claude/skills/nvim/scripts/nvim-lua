@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# run lua inside the nvim this shell is running in ($NVIM) and print what it
+# returns. strings print as they are , anything else goes through vim.inspect.
+#
+#   nvim-lua 'return vim.api.nvim_get_current_buf()'
+#   nvim-lua <<'EOF'
+#   ...
+#   EOF
+#
+# the code can use `claude_buf`: the terminal buffer of the claude code
+# instance running this ($CLAUDE_NVIM_BUF , or the terminal whose shell is one
+# of this process's parents). nil if neither is found.
+# exit codes: 0 ok , 1 the lua raised an error , 2 not inside nvim / no reply
+set -u
+
+if [ -z "${NVIM:-}" ]; then
+  echo 'nvim-lua: $NVIM is not set , this shell is not inside a nvim :terminal' >&2
+  exit 2
+fi
+
+if [ $# -gt 0 ]; then
+  code="$*"
+else
+  code="$(cat)"
+fi
+
+# this process and its parents , closest first , to find our terminal buffer
+pids=()
+p=$$
+for _ in $(seq 1 64); do
+  case "$p" in '' | 0 | 1 | *[!0-9]*) break ;; esac
+  pids+=("$p")
+  p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
+done
+
+env_buf="${CLAUDE_NVIM_BUF:-}"
+case "$env_buf" in '' | *[!0-9]*) env_buf=nil ;; esac
+
+tmp="$(mktemp "${TMPDIR:-/tmp}/nvim-lua.XXXXXX")" || exit 2
+trap 'rm -f "$tmp"' EXIT
+
+# the prelude goes on the same line as the code's first line , so line numbers
+# in errors match the code as written
+prelude="local claude_buf = (function() local env_buf = $env_buf"
+prelude+=" if env_buf and vim.api.nvim_buf_is_valid(env_buf) then return env_buf end"
+prelude+=" for _, pid in ipairs { ${pids[*]/%/,} } do"
+prelude+=" for _, b in ipairs(vim.api.nvim_list_bufs()) do"
+prelude+=" if vim.bo[b].buftype == 'terminal' and vim.b[b].terminal_job_pid == pid then"
+prelude+=" return b end end end end)(); "
+printf '%s%s\n' "$prelude" "$code" >"$tmp"
+
+# one line: a vimscript string can't span lines. runs the file , returns its
+# result as a string. errors start with a marker so we can exit 1 on them
+runner='(function(p) local f, e = loadfile(p) if not f then return "\001nvim-lua: " .. e end local r = vim.F.pack_len(pcall(f)) if not r[1] then return "\001nvim-lua: " .. tostring(r[2]) end if r.n < 2 or r[2] == nil and r.n == 2 then return "" end if r.n == 2 and type(r[2]) == "string" then return r[2] end if r.n == 2 then return vim.inspect(r[2]) end return vim.inspect({ unpack(r, 2, r.n) }) end)(_A)'
+
+run=(nvim --server "$NVIM" --remote-expr "luaeval('$runner', '$tmp')")
+# nvim answers once it's free , so a prompt or a key it's waiting for blocks
+# the reply. give up after a while instead of hanging the caller
+if command -v timeout >/dev/null 2>&1; then
+  out="$(timeout 10 "${run[@]}" 2>&1)"
+  status=$?
+  if [ $status -eq 124 ]; then
+    echo 'nvim-lua: no reply from nvim in 10s (is it waiting on a prompt or a key?)' >&2
+    exit 2
+  fi
+else
+  out="$("${run[@]}" 2>&1)"
+  status=$?
+fi
+
+if [ $status -ne 0 ]; then
+  printf '%s\n' "$out" >&2
+  exit 2
+fi
+if [ "${out:0:1}" = $'\001' ]; then
+  printf '%s\n' "${out:1}" >&2
+  exit 1
+fi
+[ -n "$out" ] && printf '%s\n' "$out"
+exit 0

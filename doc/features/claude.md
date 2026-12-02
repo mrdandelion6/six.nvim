@@ -1,0 +1,34 @@
+# claude code
+
+claude code instances in terminal buffers , that know they're inside this nvim and can drive it. the code is in [claude.lua](../../lua/core/claude.lua) , the skill in [claude/skills/nvim](../../claude/skills/nvim/SKILL.md).
+
+everything is skipped when the `claude` executable isn't installed: no keymaps , no `<leader>fe` entries , no skill link.
+
+## keymaps
+
+| keys                              | what it does                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `<leader>cc`                      | continue the cwd's last chat (`claude --continue`) , in a terminal buffer in the current window |
+| `<leader>cr`                      | claude's own resume picker for the cwd's sessions                                               |
+| `<leader>co`                      | open a new chat in the cwd                                                                      |
+| `<leader>cl`                      | pick one of the open claude buffers and show it                                                 |
+| `<leader>fe` → `cc` / `cr` / `co` | the same as `<leader>cc` / `cr` / `co` , in the picked folder. works from `:Marks` too          |
+
+resume and continue only look at the cwd's chats. for another folder (or a marked one) , use `<leader>fe` → `cr`.
+
+## how claude knows it's inside nvim
+
+- every instance started here gets a line in its system prompt saying it's in buffer n of your nvim , and to load the `nvim` skill before touching the editor
+- `$NVIM` (nvim's server address) and `$CLAUDE_NVIM_BUF` (its own terminal buffer) are set in its environment
+- the skill shows it how to run lua in this nvim with [nvim-lua](../../claude/skills/nvim/scripts/nvim-lua) (list buffers and windows , edit buffers with unsaved changes , run commands , show its chat in a window) and the rules: don't take your focus , nothing that waits for input
+
+on startup the skill folder is linked into `~/.claude/skills/nvim` (or `$CLAUDE_CONFIG_DIR/skills/nvim`) , unless something is already there. then it warns instead , see [suppress_link_warnings](local_settings.md#suppress_link_warnings). the `~/.claude` repo gitignores the link , so the skill is only tracked here.
+
+## claude started by hand in a `:terminal`
+
+inside nvim terminals , `claude` is an alias for the [nvim_claude](../../shell/bin/nvim_claude) wrapper (set up by [shell/nvim.bash](../../shell/nvim.bash) and [nvim.fish](../../shell/nvim.fish) , see [files.md](../files.md#shell)). so `claude` , and aliases like `cc` that call it , work like the keymaps:
+
+- it gets the same system prompt
+- it tells nvim when it starts and quits , so `<leader>cl` lists it and the statusline / winbar shows `[claude] <folder>` while it runs
+
+subcommands (`claude mcp` , `claude update` ...) and output going to a pipe or file just run claude. without the wrapper (`command claude`) , `<leader>cl` still finds it from the process tree and the skill still works , it just isn't told it's inside nvim.

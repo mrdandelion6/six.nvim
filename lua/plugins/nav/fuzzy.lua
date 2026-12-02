@@ -1318,6 +1318,32 @@ return {
         run = mark_toggle,
       },
     }
+    -- claude code in that folder , only when claude is installed
+    local claude = require 'core.claude'
+    if claude.available() then
+      vim.list_extend(fz_menu, {
+        {
+          keys = 'cc',
+          label = 'continue claude here',
+          go = true,
+          run = claude.continue,
+        },
+        {
+          keys = 'cr',
+          label = 'resume claude here',
+          go = true,
+          run = claude.resume,
+        },
+        {
+          keys = 'co',
+          label = 'new claude here',
+          go = true,
+          run = function(p)
+            claude.start { cwd = p }
+          end,
+        },
+      })
+    end
 
     local function fz_menu_open(p)
       local items = {}

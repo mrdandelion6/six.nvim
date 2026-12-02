@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# notify_nvim: if this shell runs inside a neovim :terminal, tell neovim the current directory
+# (sends an OSC 51 escape sequence that the neovim config listens for , see statusline.lua).
+# the shells call this from a hook whenever the directory changes (shell/nvim.bash ,
+# shell/nvim.fish). nvim links it into ~/.local/bin on startup (core/links.lua)
+[ -n "${NVIM:-}" ] && printf '\033]51;%s\007' "$PWD"
+exit 0
