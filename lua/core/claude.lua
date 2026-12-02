@@ -117,7 +117,7 @@ function M.continue(cwd)
 end
 
 -- close claude buffer `buf` (and end claude in it) without closing nvim or
--- any window. see core/terminals.lua
+-- any window. the same as <leader>ft's <C-d> , see core/terminals.lua
 function M.delete(buf)
   require('core.terminals').delete(buf)
 end

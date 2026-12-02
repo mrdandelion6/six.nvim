@@ -57,6 +57,7 @@ require 'core.cursor'
 require 'core.format'
 require 'core.filetype'
 require('core.claude').setup()
+require('core.terminals').setup()
 require('core.links').setup()
 
 local specs = {
