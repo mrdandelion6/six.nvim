@@ -18,6 +18,19 @@ return { -- for persisting neovim sessions.
       session_lens = {
         picker = 'fzf',
       },
+      -- marked paths (what <leader>ff / <leader>fg search) are saved with the
+      -- session. reset first , so a session without any gets just the cwd
+      pre_restore_cmds = {
+        function()
+          require('core.marked_paths').reset()
+        end,
+      },
+      save_extra_data = function()
+        return require('core.marked_paths').serialize()
+      end,
+      restore_extra_data = function(_, data)
+        require('core.marked_paths').load(data)
+      end,
     }
 
     -- automatically save the session when exiting nvim if session exists.

@@ -118,6 +118,27 @@ return {
       'dmg',
     }
 
+    -- the excludes go in an ignore file instead of one --exclude flag each. ~150 flags
+    -- made the command longer than cmd.exe's ~8k limit on windows (fzf-lua runs it
+    -- through cmd.exe there , and embeds it twice) , so <leader>ff failed with
+    -- "command line is too long". gitignore syntax , same patterns as the flags were.
+    -- also used by the <leader>fe folder list
+    local function fd_ignore_file()
+      local lines = {}
+      for _, dir in ipairs(excluded_dirs) do
+        -- trailing slash: only exclude directories, not files with this name
+        table.insert(lines, dir .. '/')
+      end
+      for _, ext in ipairs(excluded_exts) do
+        table.insert(lines, '*.' .. ext)
+        table.insert(lines, '*.' .. ext:upper())
+      end
+      local ignore_file = vim.fn.stdpath 'cache' .. '/fd-excludes'
+      vim.fn.mkdir(vim.fn.stdpath 'cache', 'p')
+      vim.fn.writefile(lines, ignore_file)
+      return ignore_file
+    end
+
     -- opts.all_filesystems: cross into other mounts (used by :FuzzyAll)
     local function files_cmd(opts)
       opts = opts or {}
@@ -139,22 +160,7 @@ return {
         -- from / skips /home (@home); search ~ directly for that, or :FuzzyAll
         table.insert(args, '--one-file-system')
       end
-      -- the excludes go in an ignore file instead of one --exclude flag each. ~150 flags
-      -- made the command longer than cmd.exe's ~8k limit on windows (fzf-lua runs it
-      -- through cmd.exe there , and embeds it twice) , so <leader>ff failed with
-      -- "command line is too long". gitignore syntax , same patterns as the flags were
-      local lines = {}
-      for _, dir in ipairs(excluded_dirs) do
-        -- trailing slash: only exclude directories, not files with this name
-        table.insert(lines, dir .. '/')
-      end
-      for _, ext in ipairs(excluded_exts) do
-        table.insert(lines, '*.' .. ext)
-        table.insert(lines, '*.' .. ext:upper())
-      end
-      local ignore_file = vim.fn.stdpath 'cache' .. '/fd-excludes'
-      vim.fn.mkdir(vim.fn.stdpath 'cache', 'p')
-      vim.fn.writefile(lines, ignore_file)
+      local ignore_file = fd_ignore_file() -- excludes , see above
       -- double quotes and forward slashes work in both sh and cmd.exe
       table.insert(args, '--ignore-file "' .. ignore_file:gsub('\\', '/') .. '"')
       return table.concat(args, ' ')
@@ -183,7 +189,7 @@ return {
     end
 
     -- fd processes anywhere under `pid` (fzf -> fzf-lua helper -> fd). other fd
-    -- jobs , e.g. <leader>fz's dir suggestions, aren't under fzf so are left alone
+    -- jobs , e.g. <leader>fe's dir suggestions, aren't under fzf so are left alone
     local function fd_pids_under(pid, acc)
       acc = acc or {}
       for _, child in ipairs(vim.api.nvim_get_proc_children(pid)) do
@@ -239,9 +245,25 @@ return {
       })
     end
 
+    -- picker buffer -> function stopping what else it runs (<leader>fe's fd)
+    local on_discard = {}
+
     -- winopts.on_create: runs on open and again on unhide (resume)
     local function resume_fzf_fd(bufnr)
       fzf_buf = bufnr
+      -- fzf-lua deletes a hidden picker it throws away with autocmds off , so
+      -- the BufWipeout below never fires for it. clean up after it here
+      for buf in pairs(paused_fd) do
+        if not vim.api.nvim_buf_is_valid(buf) then
+          signal_paused(buf, 'sigkill')
+        end
+      end
+      for buf, fn in pairs(on_discard) do
+        if not vim.api.nvim_buf_is_valid(buf) then
+          on_discard[buf] = nil
+          fn()
+        end
+      end
       signal_paused(bufnr, 'sigcont') -- no-op unless this is a resumed picker
     end
 
@@ -373,9 +395,55 @@ return {
     vim.keymap.set('n', '<leader>fp', fzf.builtin, { desc = '[F]ind [P]icker' })
     vim.keymap.set('n', '<leader>fw', fzf.grep_cword, { desc = '[F]ind [W]ord under cursor' })
 
+    -- <leader>ff and <leader>fg search the marked paths (core/marked_paths.lua).
+    -- that's just the cwd by default , so they search it as they always did.
+    -- with more folders marked , fd / rg run from nvim's cwd and get every
+    -- marked folder as a search path. :Mark / :Marks / <leader>fe change them
+    local marked = require 'core.marked_paths'
+    local fzf_libuv = require 'fzf-lua.libuv'
+
+    -- the marked folders , or nil when only the cwd is marked (search as usual)
+    local function marked_roots()
+      if marked.is_default() then
+        return nil
+      end
+      local roots = marked.roots()
+      if #roots == 0 then
+        vim.notify('No marked paths , searching the cwd (see :Marks)', vim.log.levels.WARN)
+        return nil
+      end
+      return roots
+    end
+
+    -- `roots` relative to `cwd` when inside it ('.' for cwd itself) , else absolute
+    local function relative_roots(roots, cwd)
+      cwd = marked.normalize(cwd)
+      local prefix = cwd == '/' and '/' or cwd .. '/'
+      return vim.tbl_map(function(p)
+        if p == cwd then
+          return '.'
+        elseif p:sub(1, #prefix) == prefix then
+          return p:sub(#prefix + 1)
+        end
+        return p
+      end, roots)
+    end
+
     vim.keymap.set('n', '<leader>fg', function()
-      fzf.live_grep { cwd = vim.g.start_dir }
-    end, { desc = '[F]ind by [G]rep' })
+      local roots = marked_roots()
+      if not roots then
+        fzf.live_grep { cwd = vim.g.start_dir }
+      elseif #roots == 1 then
+        fzf.live_grep { cwd = roots[1] }
+      else
+        -- fzf-lua makes search_paths relative to nvim's cwd , so run from there
+        fzf.live_grep {
+          cwd = vim.fn.getcwd(),
+          search_paths = roots,
+          winopts = { title = ' Grep in ' .. #roots .. ' marked paths ' },
+        }
+      end
+    end, { desc = '[F]ind by [G]rep (marked paths)' })
 
     vim.keymap.set('n', '<leader>fd', fzf.diagnostics_workspace, { desc = '[F]ind [D]iagnostics' })
     vim.keymap.set('n', '<leader>fa', fzf.resume, { desc = '[F]ind [A]gain' })
@@ -865,21 +933,37 @@ return {
     vim.keymap.set('n', '<leader>fr', fzf.oldfiles, { desc = '[F]ind [R]ecently viewed' })
     vim.keymap.set('n', '<leader><leader>', fzf.buffers, { desc = '[ ] Find existing buffers' })
 
-    vim.keymap.set('n', '<leader>fe', function()
-      fzf.files { cwd = vim.fn.stdpath 'config', prompt = 'Find Files in Neovim Config> ' }
-    end, { desc = '[F]ind N[e]ovim files' })
-
     vim.keymap.set('n', '<leader>fn', function()
+      fzf.files { cwd = vim.fn.stdpath 'config', prompt = 'Find Files in Neovim Config> ' }
+    end, { desc = '[F]ind [N]eovim files' })
+
+    -- notes_path: my learn-to-code notes repo
+    vim.keymap.set('n', '<leader>fl', function()
       if vim.g.local_settings and vim.g.local_settings.notes_path then
         fzf.files { cwd = vim.g.local_settings.notes_path, prompt = 'Find Code Notes> ' }
       else
         print 'ERROR (fuzzy.lua): notes_path not set'
       end
-    end, { desc = '[F]ind [N]otes' })
+    end, { desc = '[F]ind [L]earn-to-code notes' })
 
     vim.keymap.set('n', '<leader>ff', function()
-      fzf.files { cwd = vim.g.start_dir }
-    end, { desc = '[F]ind [F]iles' })
+      local roots = marked_roots()
+      if not roots then
+        fzf.files { cwd = vim.g.start_dir }
+      elseif #roots == 1 then
+        fzf.files { cwd = roots[1] }
+      else
+        -- fd takes several search paths after the pattern. the cwd's files
+        -- show as ./file , the others relative to the cwd or absolute
+        local cwd = vim.fn.getcwd()
+        local paths = vim.tbl_map(fzf_libuv.shellescape, relative_roots(roots, cwd))
+        fzf.files {
+          cwd = cwd,
+          cmd = files_cmd() .. ' . ' .. table.concat(paths, ' '),
+          winopts = { title = ' Files in ' .. #roots .. ' marked paths ' },
+        }
+      end
+    end, { desc = '[F]ind [F]iles (marked paths)' })
 
     -- rarely needed, so no keymap: fuzzy find the whole pc from / across every
     -- mount (/home, /mnt drives, /proc, /sys, ...). slow, fd pauses on hide
@@ -962,334 +1046,754 @@ return {
     --   end, { buffer = buf })
     -- end, { desc = '[F]ind files in specific [P]ath (with zoxide)' })
 
-    vim.keymap.set('n', '<leader>fz', function()
-      local root = vim.g.start_dir or '.'
-      local fd_job = nil -- the fd|fzf job for picker instance
+    --[[
+    **************************************************************************
+                         ZOXIDE + FD PICKER (<leader>fe)
+    **************************************************************************
+    --]]
+    -- left: zoxide's folders with their scores , like fzf-lua's own zoxide
+    -- picker (:FzfLua zoxide) , but filtered by zoxide itself (`zoxide query
+    -- --list`) instead of fzf , so every row is somewhere `e <words>` could go.
+    -- the bottom row (where <Enter> goes) is always where `e <query>` in the
+    -- shell would take you: the query itself if it's a folder (absolute , ~/..
+    -- or relative to the root , shown with 'cd' as its score) , otherwise
+    -- zoxide's best match. no match at all -> no rows and the query turns red.
+    -- right: folders under the root (fd , 4 deep , one filesystem , same
+    -- excludes as <leader>ff) , fuzzy filtered by the query. <Tab> / <S-Tab> put
+    -- the next / previous one in the query ("tab-cycling") without refreshing
+    -- that list. typing refreshes it again.
+    -- <Enter> asks what to do with the folder: ff , fg , fe (chain) , gg , e ,
+    -- cd , m. the root is the cwd , or the folder picked when chaining with fe.
+    -- fzf runs with its search disabled , our rpc callbacks do the filtering.
+    local fzf_shell = require 'fzf-lua.shell'
+    local fzf_path = require 'fzf-lua.path'
+    local fz_right_max = 500 -- most folders listed on the right
+    local fz_procs = {} -- fd of every open / hidden picker , killed when nvim exits
+    local fz_ns = vim.api.nvim_create_namespace 'fzf_zoxide_right'
+    local open_zoxide -- forward declared , the fe action chains into it
 
-      local input_buf = vim.api.nvim_create_buf(false, true)
-      local results_buf = vim.api.nvim_create_buf(false, true)
-      local zoxide_buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_hl(0, 'FzZoxideNoMatch', { fg = colors.danger_red, bold = true })
 
-      local editor_width = vim.o.columns
-      local editor_height = vim.o.lines
-      local width = 50
-      local input_height = 1
-      local results_height = 10
-      local zoxide_height = 3
-      local total_height = zoxide_height + 2 + input_height + 2 + results_height + 2
-      local col = math.floor((editor_width - width) / 2)
-      local row = math.floor((editor_height - total_height) / 2)
+    vim.api.nvim_create_autocmd('VimLeavePre', {
+      group = vim.api.nvim_create_augroup('FzZoxideFdExit', { clear = true }),
+      callback = function()
+        for proc in pairs(fz_procs) do
+          pcall(vim.uv.kill, proc.pid, 'sigkill') -- may be paused (SIGSTOP)
+        end
+      end,
+    })
 
-      local zoxide_row = row
-      local input_row = zoxide_row + zoxide_height + 2
-      local results_row = input_row + input_height + 2
+    -- run `fn` once a picker has closed. closing queues a stopinsert in
+    -- fzf-lua , so wait for that first (same as the memory picker above)
+    local function after_picker_close(fn)
+      if _G.fzf_lua_stopinsert_hack then
+        _G.fzf_lua_stopinsert_hack(fn)
+      else
+        vim.schedule(fn)
+      end
+    end
 
-      local zoxide_win = vim.api.nvim_open_win(zoxide_buf, false, {
-        relative = 'editor',
-        width = width,
-        height = zoxide_height,
-        row = zoxide_row,
-        col = col,
-        style = 'minimal',
-        border = 'rounded',
-        title = ' match ',
-        title_pos = 'center',
-        zindex = 51,
-      })
-
-      local input_win = vim.api.nvim_open_win(input_buf, true, {
-        relative = 'editor',
-        width = width,
-        height = input_height,
-        row = input_row,
-        col = col,
-        style = 'minimal',
-        border = 'rounded',
-        title = ' zoxide ',
-        title_pos = 'center',
-        zindex = 51,
-      })
-
-      local results_win = vim.api.nvim_open_win(results_buf, false, {
-        relative = 'editor',
-        width = width,
-        height = results_height,
-        row = results_row,
-        col = col,
-        style = 'minimal',
-        border = 'rounded',
-        title = ' fd ',
-        title_pos = 'center',
-        zindex = 50,
-      })
-
-      vim.api.nvim_win_set_option(input_win, 'winhl', 'FloatBorder:FzfLuaBorder')
-      vim.api.nvim_win_set_option(
-        results_win,
-        'winhl',
-        'FloatBorder:FzfLuaBorder,Normal:TelescopeNormal'
-      )
-      vim.api.nvim_win_set_option(
-        zoxide_win,
-        'winhl',
-        'FloatBorder:FzfLuaBorder,Normal:TelescopeNormal'
-      )
-
-      vim.api.nvim_buf_set_option(input_buf, 'buftype', 'prompt')
-      vim.api.nvim_buf_set_option(input_buf, 'bufhidden', 'wipe')
-      vim.api.nvim_buf_set_option(results_buf, 'bufhidden', 'wipe')
-      vim.api.nvim_buf_set_option(results_buf, 'modifiable', true)
-      vim.api.nvim_buf_set_option(zoxide_buf, 'bufhidden', 'wipe')
-      vim.api.nvim_buf_set_option(zoxide_buf, 'modifiable', true)
-      vim.fn.prompt_setprompt(input_buf, '> ')
-
-      local selected_idx = 1
-      local current_results = {}
-
-      local function stop_fd_job()
-        if fd_job then
-          pcall(vim.fn.jobstop, fd_job) -- pcall: job may have already exited
-          fd_job = nil
+    -- fzf action taking `cmd` , in a bracket pair the command doesn't contain
+    local function fzf_action(name, cmd)
+      for _, pair in ipairs { { '(', ')' }, { '[', ']' }, { '{', '}' }, { '<', '>' } } do
+        if not cmd:find(pair[2], 1, true) then
+          return name .. pair[1] .. cmd .. pair[2]
         end
       end
+      return name .. '~' .. cmd .. '~'
+    end
 
-      -- input_buf is bufhidden=wipe, so this catches every exit path (q, <Esc>, :q, <CR>, window jumps)
-      vim.api.nvim_create_autocmd('BufWipeout', {
-        buffer = input_buf,
-        once = true,
-        callback = stop_fd_job,
-      })
-
-      local function close_all()
-        stop_fd_job()
-        pcall(vim.api.nvim_win_close, input_win, true)
-        pcall(vim.api.nvim_win_close, results_win, true)
-        pcall(vim.api.nvim_win_close, zoxide_win, true)
+    -- small centered box listing `items` ({ keys , label }). reads keys until
+    -- they spell one item's keys and returns that item. <Esc> , <CR> or q
+    -- return nil , <BS> deletes a key , keys that lead nowhere are ignored
+    local function key_menu(title, items)
+      local keys_width = 0
+      for _, item in ipairs(items) do
+        keys_width = math.max(keys_width, #item.keys)
+      end
+      local indent = '   ' -- left margin inside the box
+      -- two blank lines above , one below , so the box isn't cramped
+      local lines = { '', '' }
+      for _, item in ipairs(items) do
+        local pad = string.rep(' ', keys_width - #item.keys + 2)
+        table.insert(lines, indent .. item.keys .. pad .. item.label)
+      end
+      vim.list_extend(lines, { '', indent .. '> ', '' })
+      local input_row = #lines - 2 -- 0-based row of the '> ' line
+      -- room on the right , and never narrower than 40 columns
+      local width = math.max(40, vim.fn.strdisplaywidth(title) + 6)
+      for _, line in ipairs(lines) do
+        width = math.max(width, vim.fn.strdisplaywidth(line) + 10)
       end
 
-      local function update_results_display()
-        local lines = {}
-        for i, path in ipairs(current_results) do
-          if i == selected_idx then
-            table.insert(lines, '> ' .. path)
-          else
-            table.insert(lines, '  ' .. path)
+      local buf = vim.api.nvim_create_buf(false, true)
+      vim.bo[buf].bufhidden = 'wipe'
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+      local ns = vim.api.nvim_create_namespace 'fzf_key_menu'
+      for i, item in ipairs(items) do
+        local keys_hl = { end_col = #indent + #item.keys, hl_group = 'Title' }
+        vim.api.nvim_buf_set_extmark(buf, ns, i + 1, #indent, keys_hl) -- after 2 blank lines
+      end
+      -- focused , so the cursor sits on the '> ' line instead of in the window
+      -- behind the box. focus goes back there when it closes
+      local prev_win = vim.api.nvim_get_current_win()
+      local win = vim.api.nvim_open_win(buf, true, {
+        relative = 'editor',
+        width = width,
+        height = #lines,
+        row = math.floor((vim.o.lines - #lines) / 2) - 1,
+        col = math.floor((vim.o.columns - width) / 2),
+        style = 'minimal',
+        border = 'rounded',
+        title = { { ' ' .. title .. ' ', 'FzfLuaTitle' } },
+        title_pos = 'center',
+        zindex = 60,
+      })
+      vim.wo[win].winhighlight = 'FloatBorder:FzfLuaBorder,NormalFloat:Normal'
+
+      local cancel = {
+        [vim.keycode '<Esc>'] = true,
+        [vim.keycode '<CR>'] = true,
+        [vim.keycode '<C-c>'] = true,
+        q = true,
+      }
+      local backspace = { [vim.keycode '<BS>'] = true, [vim.keycode '<C-h>'] = true }
+      local typed, picked = '', nil
+      while true do
+        -- trailing space: room for the cursor after the typed keys
+        local input = indent .. '> ' .. typed .. ' '
+        vim.api.nvim_buf_set_lines(buf, input_row, input_row + 1, false, { input })
+        vim.api.nvim_win_set_cursor(win, { input_row + 1, #input - 1 })
+        local prompt_hl = { end_col = #indent + 1, hl_group = 'FzfLuaTitle' }
+        vim.api.nvim_buf_set_extmark(buf, ns, input_row, #indent, prompt_hl)
+        vim.cmd.redraw()
+        -- :redraw doesn't move the screen cursor , this puts it on the '> ' line
+        pcall(vim.api.nvim__redraw, { win = win, cursor = true, flush = true })
+        -- pcall , since <C-c> while waiting raises an interrupt. cursor 'keep':
+        -- leave it on the '> ' line (nvim may otherwise move it elsewhere while
+        -- waiting). older nvim has no options argument , so fall back
+        local ok, key = pcall(vim.fn.getcharstr, -1, { cursor = 'keep' })
+        if not ok and not tostring(key):match 'Interrupt' then
+          ok, key = pcall(vim.fn.getcharstr)
+        end
+        if not ok or cancel[key] then
+          break
+        end
+        if backspace[key] then
+          typed = typed:sub(1, -2)
+        else
+          local try, leads_somewhere = typed .. key, false
+          for _, item in ipairs(items) do
+            if item.keys == try then
+              picked = item
+            elseif item.keys:sub(1, #try) == try then
+              leads_somewhere = true
+            end
+          end
+          if picked then
+            break
+          end
+          if leads_somewhere then
+            typed = try
           end
         end
-        vim.api.nvim_buf_set_option(results_buf, 'modifiable', true)
-        vim.api.nvim_buf_set_lines(results_buf, 0, -1, false, lines)
-        vim.api.nvim_buf_clear_namespace(results_buf, -1, 0, -1)
-        if #current_results > 0 then
-          vim.api.nvim_buf_add_highlight(
-            results_buf,
-            -1,
-            'TelescopeSelection',
-            selected_idx - 1,
-            0,
-            -1
-          )
-          vim.api.nvim_buf_add_highlight(results_buf, -1, 'FpZoxideArrow', selected_idx - 1, 0, 2)
-        end
       end
-
-      local function get_input()
-        local lines = vim.api.nvim_buf_get_lines(input_buf, 0, -1, false)
-        local text = lines[1] or ''
-        return text:gsub('^> ', '')
+      pcall(vim.api.nvim_win_close, win, true)
+      if vim.api.nvim_win_is_valid(prev_win) then
+        vim.api.nvim_set_current_win(prev_win)
       end
+      return picked
+    end
 
-      local function refresh_results(query)
-        selected_idx = 1
-        local cmd
-        if query == '' then
-          cmd = 'fd --type d --hidden . ' .. root .. ' | head -10'
-        else
-          cmd = 'fd --type d --hidden . '
-            .. root
-            .. ' | fzf --filter='
-            .. vim.fn.shellescape(query)
-            .. ' | head -10'
-        end
-        stop_fd_job() -- kill the previous keystroke's crawl before starting a new one
-        local job
-        job = vim.fn.jobstart(cmd, {
-          stdout_buffered = true,
-          on_stdout = function(_, data)
-            if not data or job ~= fd_job then
-              return -- stale job: ignore so older results can't overwrite newer ones
-            end
-            current_results = {}
-            for _, line in ipairs(data) do
-              if line ~= '' then
-                table.insert(current_results, line)
-              end
-            end
-            vim.schedule(function()
-              if not vim.api.nvim_buf_is_valid(results_buf) then
-                return
-              end
-              update_results_display()
-            end)
-          end,
-          on_exit = function()
-            if job == fd_job then
-              fd_job = nil
-            end
-          end,
-        })
-        fd_job = job
-      end
+    local function mark_toggle(p)
+      local now = marked.toggle(p)
+      vim.notify((now and 'Marked: ' or 'Unmarked: ') .. vim.fn.fnamemodify(p, ':~'))
+    end
 
-      local function refresh_zoxide(query)
-        if query == '' then
-          vim.schedule(function()
-            if not vim.api.nvim_buf_is_valid(zoxide_buf) then
-              return
-            end
-            vim.api.nvim_buf_set_option(zoxide_buf, 'modifiable', true)
-            vim.api.nvim_buf_set_lines(zoxide_buf, 0, -1, false, { '', '', '' })
-            vim.api.nvim_buf_clear_namespace(zoxide_buf, -1, 0, -1)
-          end)
-          return
-        end
-        local words = vim.split(query, '%s+', { trimempty = true })
-        local kw = table.concat(vim.tbl_map(vim.fn.shellescape, words), ' ')
-        vim.fn.jobstart('zoxide query --list -- ' .. kw .. ' 2>/dev/null | head -3', {
-          stdout_buffered = true,
-          on_stdout = function(_, data)
-            vim.schedule(function()
-              if not vim.api.nvim_buf_is_valid(zoxide_buf) then
-                return
-              end
-              local matches = {}
-
-              -- prioritize literal path first
-              local expanded = vim.fn.expand(query)
-              if vim.fn.isdirectory(expanded) == 1 then
-                table.insert(matches, expanded)
-              end
-
-              if data then
-                for _, line in ipairs(data) do
-                  if line ~= '' and line ~= expanded then
-                    table.insert(matches, line)
-                    if #matches >= 3 then
-                      break
-                    end
-                  end
-                end
-              end
-
-              -- reverse so worst at top, best at bottom
-              local reversed = {}
-              for i = #matches, 1, -1 do
-                table.insert(reversed, matches[i])
-              end
-
-              -- pad to 3 with empty lines at top
-              local lines = {}
-              local padding = 3 - #reversed
-              for _ = 1, padding do
-                table.insert(lines, '')
-              end
-              for i, match in ipairs(reversed) do
-                if i == #reversed then
-                  table.insert(lines, '> ' .. match)
-                else
-                  table.insert(lines, '  ' .. match)
-                end
-              end
-
-              vim.api.nvim_buf_set_option(zoxide_buf, 'modifiable', true)
-              vim.api.nvim_buf_set_lines(zoxide_buf, 0, -1, false, lines)
-              vim.api.nvim_buf_clear_namespace(zoxide_buf, -1, 0, -1)
-              vim.api.nvim_buf_add_highlight(zoxide_buf, -1, 'FpZoxideArrow', #lines - 1, 0, 2)
-            end)
-          end,
-        })
-      end
-
-      local function do_zoxide(query)
-        if query == '' then
-          return
-        end
-        close_all()
-        vim.schedule(function()
-          -- prioritize literal path first
-          local expanded = vim.fn.expand(query)
-          if vim.fn.isdirectory(expanded) == 1 then
-            fzf.files { cwd = expanded }
+    -- what can be done with a folder picked in <leader>fe (or :Marks). typed
+    -- like a keymap. `go`: counts as visiting it , so zoxide's score goes up
+    -- the same way `e` would raise it
+    local fz_menu = {
+      {
+        keys = 'ff',
+        label = 'find files',
+        go = true,
+        run = function(p)
+          fzf.files { cwd = p }
+        end,
+      },
+      {
+        keys = 'fg',
+        label = 'grep',
+        go = true,
+        run = function(p)
+          fzf.live_grep { cwd = p }
+        end,
+      },
+      {
+        keys = 'fe',
+        label = 'zoxide from here',
+        go = true,
+        run = function(p)
+          open_zoxide(p)
+        end,
+      },
+      {
+        keys = 'gg',
+        label = 'fugitive',
+        go = true,
+        run = function(p)
+          require('lazy').load { plugins = { 'vim-fugitive' } }
+          local git_dir = vim.fn.FugitiveExtractGitDir(p)
+          if git_dir == '' then
+            vim.notify('Not in a git repo: ' .. vim.fn.fnamemodify(p, ':~'), vim.log.levels.WARN)
             return
           end
-          -- fallback to zoxide
-          local words = vim.split(query, '%s+', { trimempty = true })
-          local kw = table.concat(vim.tbl_map(vim.fn.shellescape, words), ' ')
-          local handle = io.popen('zoxide query -- ' .. kw .. ' 2>/dev/null')
-          if handle then
-            local result = handle:read '*a'
-            handle:close()
-            local path = result:gsub('%s+$', '')
-            if path ~= '' and vim.fn.isdirectory(path) == 1 then
-              fzf.files { cwd = path }
-            else
-              vim.notify('No match for: ' .. query, vim.log.levels.WARN)
-            end
-          end
-        end)
+          -- what :G runs , for that repo instead of the current buffer's
+          -- (:Git doesn't take -C). its last argument is the repo to use
+          vim.cmd(vim.fn['fugitive#Command'](vim.fn.line '.', -1, 0, 0, '', '', git_dir))
+        end,
+      },
+      {
+        keys = 'e',
+        label = 'oil',
+        go = true,
+        run = function(p)
+          require('oil').open(p)
+        end,
+      },
+      {
+        keys = 'cd',
+        label = 'set as cwd',
+        go = true,
+        run = function(p)
+          -- start_dir too: it's what ff / fg search and the cwd mark follows it
+          vim.cmd('cd ' .. vim.fn.fnameescape(p))
+          vim.g.start_dir = p
+          vim.notify('cwd: ' .. vim.fn.fnamemodify(p, ':~'))
+        end,
+      },
+      {
+        keys = 'm',
+        label = 'mark for ff / fg',
+        run = mark_toggle,
+      },
+    }
+
+    local function fz_menu_open(p)
+      local items = {}
+      for _, item in ipairs(fz_menu) do
+        local copy = vim.deepcopy(item)
+        if copy.keys == 'm' and marked.is_marked(p) then
+          copy.label = 'unmark for ff / fg'
+        end
+        table.insert(items, copy)
+      end
+      local picked = key_menu(vim.fn.fnamemodify(p, ':~'), items)
+      if not picked then
+        return
+      end
+      if picked.go then
+        pcall(vim.system, { 'zoxide', 'add', '--', p })
+      end
+      picked.run(p)
+    end
+
+    -- one left pane row , formatted like fzf-lua's zoxide picker: the score
+    -- right aligned in 8 columns , a tab , then the folder with its parent dimmed
+    local function zoxide_row(score, dir)
+      local _, dir_hl = utils.ansi_from_hl('FzfLuaDirPart', 'x')
+      local _, file_hl = utils.ansi_from_hl('FzfLuaFilePart', 'x')
+      local tail, parent = fzf_path.tail(dir), fzf_path.parent(dir)
+      if file_hl and #file_hl > 0 then
+        tail = file_hl .. tail .. utils.ansi_escseq.clear
+      end
+      if parent then
+        parent = fzf_path.add_trailing(parent)
+        if dir_hl and #dir_hl > 0 then
+          parent = dir_hl .. parent .. utils.ansi_escseq.clear
+        end
+      end
+      return string.format('%8s\t%s', score, (parent or '') .. tail)
+    end
+
+    -- the folder in a selected left pane row
+    local function zoxide_row_path(row)
+      return row and utils.strip_ansi_coloring(row):match '[^\t]+$'
+    end
+
+    -- `zoxide query --list --score` for `words` , leaving out `exclude` (`e`
+    -- leaves out the folder you're in). { { score , path } } , best first
+    local function zoxide_query(words, exclude)
+      local cmd = { 'zoxide', 'query', '--list', '--score', '--exclude', exclude, '--' }
+      vim.list_extend(cmd, words)
+      local ok, res = pcall(function()
+        return vim.system(cmd, { text = true }):wait()
+      end)
+      local out = {}
+      if not ok then
+        return out
+      end
+      for line in (res.stdout or ''):gmatch '[^\r\n]+' do
+        local score, dir = line:match '^%s*(%S+)%s+(.+)$'
+        if dir then
+          table.insert(out, { score = score, path = dir })
+        end
+      end
+      return out
+    end
+
+    -- the query as a folder , which is what `e <query>` tries first (a plain
+    -- cd): absolute , ~/... or relative to `root`. nil if it isn't one
+    local function query_as_dir(query, root)
+      local q = vim.trim(query)
+      if q == '' then
+        return nil
+      end
+      if q == '~' or q:match '^~[/\\]' then
+        q = vim.uv.os_homedir() .. q:sub(2)
+      end
+      local absolute = q:match '^[/\\]' or q:match '^%a:[/\\]'
+      local p = absolute and q or root .. '/' .. q
+      if vim.fn.isdirectory(p) == 1 then
+        return marked.normalize(p)
+      end
+    end
+
+    -- draw the right pane (the folder list) into the picker's preview window
+    local function fz_render(st)
+      local prev = st.previewer
+      if not prev or not prev.win or not prev.win:validate_preview() then
+        return
+      end
+      if not (st.buf and vim.api.nvim_buf_is_valid(st.buf)) then
+        st.buf = prev:get_tmp_buffer()
+      end
+      local winid = prev.win.preview_winid
+      if vim.api.nvim_win_get_buf(winid) ~= st.buf then
+        prev:set_preview_buf(st.buf, true)
       end
 
-      vim.api.nvim_create_autocmd({ 'TextChangedI', 'TextChanged' }, {
-        buffer = input_buf,
-        callback = function()
-          local q = get_input()
-          refresh_results(q)
-          refresh_zoxide(q)
+      local lines, dim = {}, false
+      if not st.dirs then
+        lines, dim = { '  searching ...' }, true
+      elseif #st.right == 0 then
+        lines, dim = { '  no folders match' }, true
+      else
+        for i, p in ipairs(st.right) do
+          lines[i] = (i == st.cycle and '> ' or '  ') .. p
+        end
+      end
+      vim.api.nvim_buf_set_lines(st.buf, 0, -1, false, lines)
+      vim.api.nvim_buf_clear_namespace(st.buf, fz_ns, 0, -1)
+      if dim then
+        local dim_hl = { end_col = #lines[1], hl_group = 'Comment' }
+        vim.api.nvim_buf_set_extmark(st.buf, fz_ns, 0, 0, dim_hl)
+      else
+        for i, p in ipairs(st.right) do
+          local parent = p:match '^(.*[/\\])'
+          if parent then
+            vim.api.nvim_buf_set_extmark(st.buf, fz_ns, i - 1, 2, {
+              end_col = 2 + #parent,
+              hl_group = 'FzfLuaDirPart',
+            })
+          end
+        end
+      end
+      if st.cycle > 0 and st.right[st.cycle] then
+        vim.api.nvim_buf_set_extmark(st.buf, fz_ns, st.cycle - 1, 0, {
+          end_col = 2,
+          hl_group = 'FpZoxideArrow',
+          line_hl_group = 'TelescopeSelection',
+        })
+      end
+      -- keep the cycled folder in view
+      pcall(vim.api.nvim_win_set_cursor, winid, { math.max(st.cycle, 1), 0 })
+      prev.win:update_preview_title(' ' .. vim.fn.fnamemodify(st.root, ':~') .. '  <Tab> cycle ')
+    end
+
+    -- new right pane list for `query` (fzf --filter over fd's folders). ends
+    -- tab-cycling. stale filters are dropped , so a slow one can't win
+    local function fz_refresh_right(st, query)
+      st.cycle, st.cycle_query, st.right_query = 0, nil, query
+      st.filter_seq = st.filter_seq + 1
+      if st.filter then
+        pcall(st.filter.kill, st.filter, 'sigterm')
+        st.filter = nil
+      end
+      local q = vim.trim(query)
+      if not st.dirs or q == '' then
+        st.right = st.dirs and vim.list_slice(st.dirs, 1, fz_right_max) or {}
+        fz_render(st)
+        return
+      end
+      local seq = st.filter_seq
+      local ok, proc = pcall(vim.system, { 'fzf', '--filter', q, '--scheme=path' }, {
+        stdin = table.concat(st.dirs, '\n'),
+        text = true,
+      }, function(res)
+        vim.schedule(function()
+          if seq ~= st.filter_seq then
+            return
+          end
+          st.filter = nil
+          local out = {}
+          for line in (res.stdout or ''):gmatch '[^\r\n]+' do
+            table.insert(out, line)
+            if #out >= fz_right_max then
+              break
+            end
+          end
+          st.right = out
+          fz_render(st)
+        end)
+      end)
+      st.filter = ok and proc or nil
+    end
+
+    -- list every folder under the root once , in the background
+    local function fz_start_fd(st)
+      local fd = vim.fn.executable 'fd' == 1 and 'fd' or 'fdfind'
+      local cmd = {
+        fd,
+        '--type',
+        'd',
+        '--hidden',
+        '--no-ignore-vcs',
+        '--one-file-system', -- don't wander into /proc , other drives ...
+        '--max-depth',
+        '4',
+        '--color',
+        'never',
+        '--ignore-file',
+        fd_ignore_file(),
+      }
+      st.dirs, st.fd_restart = nil, false
+      local proc
+      local ok = pcall(function()
+        proc = vim.system(cmd, { cwd = st.root, text = true }, function(res)
+          vim.schedule(function()
+            fz_procs[proc] = nil
+            if st.fd ~= proc then
+              return -- killed or replaced
+            end
+            st.fd = nil
+            local dirs, depth = {}, {}
+            for line in (res.stdout or ''):gmatch '[^\r\n]+' do
+              local dir = line:gsub('[/\\]$', '')
+              table.insert(dirs, dir)
+              depth[dir] = select(2, dir:gsub('[/\\]', ''))
+            end
+            -- shallow folders first , then by name
+            table.sort(dirs, function(a, b)
+              if depth[a] ~= depth[b] then
+                return depth[a] < depth[b]
+              end
+              return a < b
+            end)
+            st.dirs = dirs
+            fz_refresh_right(st, st.right_query or '')
+          end)
+        end)
+      end)
+      if ok then
+        st.fd = proc
+        fz_procs[proc] = true
+      else
+        st.dirs = {}
+      end
+    end
+
+    -- picker hidden: pause fd like the other pickers' fd (killed on windows ,
+    -- no SIGSTOP there , and started again on resume)
+    local function fz_pause_fd(st)
+      if not st.fd then
+        return
+      end
+      if is_windows then
+        pcall(st.fd.kill, st.fd, 'sigterm')
+        fz_procs[st.fd] = nil
+        st.fd, st.fd_restart = nil, true
+      else
+        pcall(vim.uv.kill, st.fd.pid, 'sigstop')
+        st.fd_paused = true
+      end
+    end
+
+    local function fz_resume_fd(st)
+      if st.fd and st.fd_paused then
+        pcall(vim.uv.kill, st.fd.pid, 'sigcont')
+      elseif st.fd_restart then
+        fz_start_fd(st)
+      end
+      st.fd_paused = false
+    end
+
+    -- picker thrown away: stop everything it started
+    local function fz_kill(st)
+      if st.fd then
+        pcall(vim.uv.kill, st.fd.pid, 'sigkill') -- also ends a paused one
+        fz_procs[st.fd] = nil
+        st.fd = nil
+      end
+      if st.filter then
+        pcall(st.filter.kill, st.filter, 'sigterm')
+        st.filter = nil
+      end
+    end
+
+    -- previewer whose window shows the folder list. it ignores the focused
+    -- row: the list is redrawn whenever it changes (fz_render)
+    local function fz_previewer(st)
+      local Base = require('fzf-lua.previewer.builtin').base
+      local P = Base:extend()
+      function P:new(o, opts)
+        P.super.new(self, o, opts)
+        st.previewer = self
+        return self
+      end
+      function P:should_clear_preview()
+        return false
+      end
+      function P:populate_preview_buf()
+        fz_render(st)
+      end
+      -- the default clears the preview when no row matches , keep the list
+      function P:zero()
+        return 'ignore'
+      end
+      -- a constructor instead of the class itself , so fzf-lua doesn't copy it
+      return {
+        _new = function()
+          return function(o, opts)
+            return P:new(o, opts)
+          end
         end,
+      }
+    end
+
+    open_zoxide = function(root)
+      if vim.fn.executable 'zoxide' ~= 1 then
+        vim.notify('zoxide is not installed', vim.log.levels.WARN)
+        return
+      end
+      root = marked.normalize(root or vim.g.start_dir or vim.fn.getcwd())
+      local st = { root = root, rows = {}, right = {}, cycle = 0, filter_seq = 0 }
+      -- left pane rows for `query` , see the top of this section
+      local function compute_rows(query)
+        local words = vim.split(vim.trim(query), '%s+', { trimempty = true })
+        local target = query_as_dir(query, root)
+        local rows = {}
+        if target then
+          table.insert(rows, zoxide_row('cd', target))
+        end
+        for _, entry in ipairs(zoxide_query(words, root)) do
+          if entry.path ~= target then
+            table.insert(rows, zoxide_row(entry.score, entry.path))
+          end
+        end
+        st.rows = rows
+      end
+
+      -- shell commands fzf runs , which call back into nvim (fzf-lua's rpc)
+      local rows_cmd = fzf_shell.stringify_data(function()
+        return st.rows
+      end, {}, '')
+
+      local change_cmd = fzf_shell.stringify_data(function(items)
+        local query = items[1] or ''
+        if not (st.cycle_query and query == st.cycle_query) then
+          fz_refresh_right(st, query)
+        end
+        compute_rows(query)
+        -- search is only ever enabled with no rows (so it filters nothing) ,
+        -- to show the query in its 'query' color: bold red. disabled , fzf
+        -- uses the 'disabled' color , the usual one
+        local no_match = #st.rows == 0 and vim.trim(query) ~= ''
+        return (no_match and 'enable-search' or 'disable-search')
+          .. '+'
+          .. fzf_action('reload', rows_cmd)
+          .. '+first'
+      end, {}, '{q}')
+
+      -- <Tab> / <S-Tab>: put the next / previous right pane folder in the query
+      local function cycle_cmd(step)
+        return fzf_shell.stringify_data(function()
+          local n = #st.right
+          if not st.dirs or n == 0 then
+            return 'ignore'
+          end
+          if st.cycle == 0 then
+            st.cycle = step > 0 and 1 or n
+          else
+            st.cycle = (st.cycle - 1 + step) % n + 1
+          end
+          st.cycle_query = st.right[st.cycle]
+          fz_render(st)
+          return 'change-query:' .. st.cycle_query
+        end, {}, '')
+      end
+
+      fz_start_fd(st)
+
+      fzf.fzf_exec(function(cb)
+        cb() -- rows come from the start event below , also when resumed
+      end, {
+        prompt = '> ',
+        header = string.format('%8s\t%s', 'score', 'folder'),
+        previewer = fz_previewer(st),
+        fzf_opts = {
+          ['--no-multi'] = true,
+          ['--delimiter'] = '[\t]',
+          ['--tabstop'] = '4',
+          ['--no-sort'] = true, -- keep zoxide's order
+          ['--disabled'] = true,
+        },
+        fzf_colors = {
+          ['query'] = { 'fg', 'FzZoxideNoMatch', 'bold' },
+          -- the query color the other pickers use: TelescopePromptNormal (the
+          -- global 'query') , or fzf's default when that has no color
+          ['disabled'] = #(utils.hexcol_from_hl('TelescopePromptNormal', 'fg') or '') > 0
+              and { 'fg', 'TelescopePromptNormal' }
+            or '-1:bold',
+        },
+        keymap = {
+          fzf = {
+            ['start'] = 'transform:' .. change_cmd,
+            ['change'] = 'transform:' .. change_cmd,
+            ['tab'] = 'transform:' .. cycle_cmd(1),
+            ['shift-tab'] = 'transform:' .. cycle_cmd(-1),
+          },
+        },
+        winopts = {
+          title = ' Zoxide ',
+          -- same as the global ones , plus pausing this picker's own fd
+          on_create = function(e)
+            vim.keymap.set('t', '<Esc>', '<Esc>', { buffer = true, nowait = true })
+            resume_fzf_fd(e.bufnr)
+            fz_resume_fd(st)
+            if st.fzf_buf ~= e.bufnr then
+              st.fzf_buf = e.bufnr
+              -- thrown away while hidden: the next picker's on_create runs this
+              on_discard[e.bufnr] = function()
+                fz_kill(st)
+              end
+              vim.api.nvim_create_autocmd('BufWipeout', {
+                buffer = e.bufnr,
+                once = true,
+                callback = function()
+                  fz_kill(st)
+                end,
+              })
+            end
+          end,
+          on_close = function()
+            pause_fzf_fd()
+            fz_pause_fd(st)
+          end,
+        },
+        actions = {
+          ['enter'] = function(selected)
+            local p = zoxide_row_path((selected or {})[1])
+            if p then
+              after_picker_close(function()
+                fz_menu_open(p)
+              end)
+            end
+          end,
+        },
       })
+    end
 
-      vim.keymap.set('i', '<CR>', function()
-        do_zoxide(get_input())
-      end, { buffer = input_buf })
+    vim.keymap.set('n', '<leader>fe', function()
+      open_zoxide()
+    end, { desc = '[F]ind with zoxid[E] (like e in the shell)' })
 
-      vim.keymap.set('i', '<C-y>', function()
-        if current_results[selected_idx] then
-          local val = current_results[selected_idx]
-          vim.api.nvim_buf_set_lines(input_buf, 0, -1, false, { '> ' .. val })
-          vim.api.nvim_win_set_cursor(input_win, { 1, #val + 2 })
-          refresh_zoxide(val)
+    --[[
+    **************************************************************************
+                           :Mark AND :Marks
+    **************************************************************************
+    --]]
+    -- :Mark marks / unmarks the current buffer's folder for ff / fg. in a git
+    -- repo it asks which: (1) the repo root or (2) the buffer's folder
+    vim.api.nvim_create_user_command('Mark', function()
+      local core_utils = require 'core.utils'
+      local dir = marked.normalize(core_utils.buffer_dir())
+      local root = core_utils.get_git_root(true)
+      root = root ~= '' and marked.normalize(root) or nil
+      if not root or root == dir then
+        mark_toggle(dir)
+        return
+      end
+      local function label(p, what)
+        local verb = marked.is_marked(p) and 'unmark ' or 'mark '
+        return verb .. what .. '  ' .. vim.fn.fnamemodify(p, ':~')
+      end
+      local picked = key_menu('Mark', {
+        { keys = '1', label = label(root, 'git root'), path = root },
+        { keys = '2', label = label(dir, 'file path'), path = dir },
+      })
+      if picked then
+        mark_toggle(picked.path)
+      end
+    end, { desc = 'Mark / unmark the buffer folder (or git root) for <leader>ff / <leader>fg' })
+
+    -- :Marks lists the marked paths. the cwd is always listed , marked or not.
+    -- <C-d> unmarks (or marks the cwd again) , <Enter> opens the <leader>fe actions
+    vim.api.nvim_create_user_command('Marks', function()
+      local item_of = {} -- row -> marked_paths.list() item
+
+      local function row(item)
+        local text = vim.fn.fnamemodify(item.path, ':~')
+        if item.is_cwd then
+          text = text .. (item.marked and '  (cwd)' or '  (cwd , not marked)')
         end
-      end, { buffer = input_buf })
+        return text
+      end
 
-      vim.keymap.set('i', '<Down>', function()
-        if selected_idx < #current_results then
-          selected_idx = selected_idx + 1
-          update_results_display()
+      local function lookup(selected)
+        return item_of[vim.trim((selected or {})[1] or '')]
+      end
+
+      fzf.fzf_exec(function(cb)
+        item_of = {}
+        for _, item in ipairs(marked.list()) do
+          local text = row(item)
+          item_of[text] = item
+          cb(text)
         end
-      end, { buffer = input_buf })
-
-      vim.keymap.set('i', '<Up>', function()
-        if selected_idx > 1 then
-          selected_idx = selected_idx - 1
-          update_results_display()
-        end
-      end, { buffer = input_buf })
-
-      vim.keymap.set('i', '<Esc>', function()
-        vim.cmd 'stopinsert'
-      end, { buffer = input_buf })
-
-      vim.keymap.set('n', '<Esc>', function()
-        close_all()
-      end, { buffer = input_buf })
-
-      vim.keymap.set('n', 'q', function()
-        close_all()
-      end, { buffer = input_buf })
-
-      vim.cmd 'startinsert'
-      refresh_results ''
-      refresh_zoxide ''
-    end, { desc = '[F]ind files with [Z]oxide' })
+        cb()
+      end, {
+        prompt = '> ',
+        winopts = { title = ' Marked paths ', height = 0.4, width = 0.6 },
+        previewer = false,
+        headers = false,
+        fzf_opts = {
+          ['--no-sort'] = true,
+          ['--header'] = '\n<C-d> unmark / mark  <Enter> actions',
+        },
+        fzf_colors = { ['header'] = { 'fg', 'Comment' } },
+        actions = {
+          ['enter'] = function(selected)
+            local item = lookup(selected)
+            if item then
+              after_picker_close(function()
+                fz_menu_open(item.path)
+              end)
+            end
+          end,
+          ['ctrl-d'] = {
+            fn = function(selected)
+              local item = lookup(selected)
+              if item then
+                marked.toggle(item.path)
+              end
+            end,
+            reload = true,
+          },
+        },
+      })
+    end, { desc = 'List the marked paths <leader>ff / <leader>fg search' })
 
     --
     vim.keymap.set('n', '<leader>/', function()

@@ -270,6 +270,7 @@ local function buffer_dir()
   end
   return vim.fn.getcwd()
 end
+M.buffer_dir = buffer_dir
 
 -- git repo containing the current buffer (see buffer_dir). returns the repo's
 -- dir name, or its full path when return_full_path is set. '' if not in a repo
