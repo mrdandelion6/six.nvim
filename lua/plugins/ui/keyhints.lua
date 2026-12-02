@@ -43,11 +43,12 @@ return { -- useful plugin to show you pending keybinds.
 
     -- document existing key chains
     spec = {
-      { '<leader>c', group = '[C]ode', mode = { 'n', 'x' } },
+      { '<leader>c', group = '[C]laude' },
       { '<leader>d', group = '[D]iagnose' },
       { '<leader>r', group = '[R]un Code' },
       { '<leader>f', group = '[F]ind' },
-      { '<leader>a', group = '[A]nother Cursor' },
+      { '<leader>a', group = '[A]ction', mode = { 'n', 'x' } },
+      { '<leader>v', group = '[V]isual Multi' },
       { '<leader>s', group = '[S]ession' },
       { '<leader>w', group = '[W]orkspace' },
       { '<leader>t', group = '[T]oggle' },

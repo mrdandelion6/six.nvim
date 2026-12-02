@@ -115,11 +115,27 @@ return {
 
           -- rename the variable under your cursor.
           --  most Language Servers support renaming across files, etc.
-          map('<leader>cn', vim.lsp.buf.rename, '[C]ode Re[n]ame')
+          map('<leader>ar', vim.lsp.buf.rename, '[A]ction [R]ename')
 
           -- execute a code action, usually your cursor needs to be on top of an error
           -- or a suggestion from your LSP for this to activate.
-          map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction', { 'n', 'x' })
+          map('<leader>aa', vim.lsp.buf.code_action, '[A]ction: code [A]ction', { 'n', 'x' })
+
+          -- switch between a c / c++ / cuda file and its header. asks clangd
+          -- directly , since clangd_cuda (below) has no :ClangdSwitchSourceHeader
+          local attached = vim.lsp.get_client_by_id(event.data.client_id)
+          if attached and attached.name:match '^clangd' then
+            map('<leader>ah', function()
+              local params = vim.lsp.util.make_text_document_params(event.buf)
+              attached:request('textDocument/switchSourceHeader', params, function(err, uri)
+                if err or not uri or uri == '' then
+                  vim.notify('No matching header / source file', vim.log.levels.WARN)
+                  return
+                end
+                vim.cmd.edit(vim.fn.fnameescape(vim.uri_to_fname(uri)))
+              end, event.buf)
+            end, '[A]ction: switch [H]eader / source')
+          end
 
           -- this is not goto definition, this is goto declaration.
           -- for example, in c this would take you to the header.

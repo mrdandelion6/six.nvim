@@ -120,7 +120,7 @@ return {
     config = function()
       require('ccc').setup()
       vim.api.nvim_set_hl(0, 'CccFloatBorder', { fg = colors.lighter_pink, bg = 'NONE' })
-      vim.keymap.set('n', '<leader>cw', '<cmd>CccPick<CR>', { desc = '[C]olor [W]heel' })
+      vim.api.nvim_create_user_command('Colorwheel', 'CccPick', { desc = 'Color wheel (ccc.nvim)' })
     end,
   },
 }

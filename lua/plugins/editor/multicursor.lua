@@ -7,9 +7,9 @@ return {
     vim.g.VM_mouse_mappings = 0
 
     local common_VM_maps = {
-      ['Select All'] = '<Leader>aa',
-      ['Visual All'] = '<Leader>aa',
-      ['Visual Cursors'] = '<Leader>ad',
+      ['Select All'] = '<Leader>vv',
+      ['Visual All'] = '<Leader>vv',
+      ['Visual Cursors'] = '<Leader>vd',
       ['Skip Region'] = 'b',
     }
 
@@ -34,10 +34,10 @@ return {
         local remaps = require 'core.keymaps'
 
         -- set VM_maps
-        new_VM_maps['Find Under'] = '<Leader>ah'
-        new_VM_maps['Find Subword Under'] = '<Leader>ah'
-        new_VM_maps['Add Cursor Down'] = '<Leader>an'
-        new_VM_maps['Add Cursor Up'] = '<Leader>ae'
+        new_VM_maps['Find Under'] = '<Leader>vh'
+        new_VM_maps['Find Subword Under'] = '<Leader>vh'
+        new_VM_maps['Add Cursor Down'] = '<Leader>vn'
+        new_VM_maps['Add Cursor Up'] = '<Leader>ve'
         new_VM_maps['Find Next'] = 'h'
         new_VM_maps['Find Prev'] = 'H'
         new_VM_maps['i'] = 'l'
@@ -53,10 +53,10 @@ return {
         }
       elseif layout == 'qwerty' then
         -- set VM_maps
-        new_VM_maps['Find Under'] = '<Leader>an'
-        new_VM_maps['Find Subword Under'] = '<Leader>an'
-        new_VM_maps['Add Cursor Down'] = '<Leader>aj'
-        new_VM_maps['Add Cursor Up'] = '<Leader>ak'
+        new_VM_maps['Find Under'] = '<Leader>vn'
+        new_VM_maps['Find Subword Under'] = '<Leader>vn'
+        new_VM_maps['Add Cursor Down'] = '<Leader>vj'
+        new_VM_maps['Add Cursor Up'] = '<Leader>vk'
         new_VM_maps['Find Next'] = 'n'
         new_VM_maps['Find Prev'] = 'N'
         vim.g.VM_maps = new_VM_maps

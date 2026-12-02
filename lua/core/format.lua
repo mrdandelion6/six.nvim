@@ -228,6 +228,10 @@ vim.keymap.set(
   { desc = '[T]oggle [F]ormat on Save Globally' }
 )
 
+-- :Format on the whole file , or on the selected lines in visual mode
+vim.keymap.set('n', '<leader>af', '<cmd>Format<CR>', { desc = '[A]ction [F]ormat file' })
+vim.keymap.set('x', '<leader>af', ':Format<CR>', { desc = '[A]ction [F]ormat selection' })
+
 vim.api.nvim_create_user_command('W', function()
   -- write without autoformat
   local prev_state = vim.g.format_on_save

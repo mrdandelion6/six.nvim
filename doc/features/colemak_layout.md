@@ -53,7 +53,7 @@ on top of the core keys:
 
 - **window jumping** — `<C-k/n/e/i>` instead of `<C-h/j/k/l>`. `<C-l>` takes over `<C-i>` (jump forward)
 - **treesitter text objects** — `lf` / `lc` (inside function / code cell) instead of `if` / `ic`
-- **multicursor** (vim-visual-multi) — `<leader>ah` / `<leader>an` / `<leader>ae` (select word / add cursor down / up) , `h` / `H` for next / previous match , `l` / `L` to insert
+- **multicursor** (vim-visual-multi) — `<leader>vh` / `<leader>vn` / `<leader>ve` (select word / add cursor down / up) , `h` / `H` for next / previous match , `l` / `L` to insert
 
 ## how plugins follow the layout
 
