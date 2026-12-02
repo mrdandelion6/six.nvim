@@ -430,7 +430,7 @@ return {
 
     vim.keymap.set('n', '<leader>fh', fzf.help_tags, { desc = '[F]ind [H]elp' })
     vim.keymap.set('n', '<leader>fk', fzf.keymaps, { desc = '[F]ind [K]eymaps' })
-    vim.keymap.set('n', '<leader>fc', fzf.commands, { desc = '[F]ind [C]ommands' })
+    vim.keymap.set('n', '<leader>f:', fzf.commands, { desc = '[F]ind [:] commands' })
     vim.keymap.set('n', '<leader>fp', fzf.builtin, { desc = '[F]ind [P]icker' })
     vim.keymap.set('n', '<leader>fw', fzf.grep_cword, { desc = '[F]ind [W]ord under cursor' })
 
