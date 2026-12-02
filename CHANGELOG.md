@@ -1,5 +1,13 @@
 # Change Log
 
+### v3.1
+- **Telescope fully removed**: The LSP pickers (`gd` , `gr` , `gI` , `gt` , `<leader>fs` , `<leader>fS`) , breakpoints (`<leader>fb`) and sessions (`<leader>ss`) now use fzf-lua. Workspace symbols search live as you type.
+- **Git keymaps**: `<leader>gc` runs `:Git commit` and `<leader>gp` runs `:Git push`. Preview hunk moved to `<leader>gh`.
+- **Zoxide picker moved**: Now `<leader>fz` (was `<leader>fp`).
+- **Molten keymaps**: `<localleader>ra` runs the cell and everything above it , `<localleader>rh` / `<localleader>rH` hide or show the cell's output / all outputs.
+- **Fixes**: On Windows every file was treated as a symlink and reopened , breaking the window layout. Session save / delete no longer print deprecation warnings. Lockfile pins for the Linux-only plugins were restored.
+- **Docs**: Feature docs moved to `doc/features` , with new pages for the Colemak layout and local settings.
+
 ### v3.0
 - **Bootstrap installers**: One command sets up everything. `install/bootstrap.sh` supports Arch , Ubuntu/Debian and Rocky/RHEL , with or without sudo (system mode uses pacman , local mode puts pinned binaries in `~/.local/bin` , and builds nvim from source when glibc is too old). LaTeX and molten have their own scripts. Versions are pinned in `install/versions.env` , and a notes section at the end reports outdated tools and leftover copies.
 - **Much better Windows support**: New `install/bootstrap.ps1` for PowerShell , no admin or MSYS2 needed (installs missing tools with scoop). `:terminal` uses MSYS2 bash when installed , treesitter parsers compile with gcc / clang / zig instead of looking for MSVC , and fuzzy finding works again. Rewrote the Windows guide. Molten and LaTeX stay Linux only.

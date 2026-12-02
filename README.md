@@ -1,4 +1,4 @@
-# six.nvim ![Version](https://img.shields.io/badge/version-3.0-blue)
+# six.nvim ![Version](https://img.shields.io/badge/version-3.1-blue)
 
 welcome to my custom configuration for neovim. this configuration was originally forked from **kickstart.nvim** but has been greatly changed.
 
@@ -6,16 +6,13 @@ welcome to my custom configuration for neovim. this configuration was originally
 
 ## latest changes
 
-### v3.0
+### v3.1
 
-- **bootstrap installers**: one command sets everything up. `install/bootstrap.sh` for arch , ubuntu/debian and rocky/rhel (with or without sudo) , `install/bootstrap.ps1` for windows. versions are pinned in `install/versions.env`
-- **much better windows support**: no admin or msys2 needed , missing tools come from scoop. `:terminal` uses msys2 bash when installed , treesitter parsers compile with gcc / clang / zig , and fuzzy finding works again. molten and latex stay linux only
-- **neovim 0.12 and treesitter main**: moved off the archived treesitter `master` branch. tree-sitter and stylua are pinned in an nvim-only bin dir
-- **fzf-lua instead of telescope**: faster finding with `fd` , zoxide + fd navigation with `<leader>fp` , command search with `<leader>fc`
-- **memory and process picker**: the status line shows nvim's memory use , `<leader>fm` lists its child processes and can kill them
-- **notebook improvements**: venv made with `uv` , non-blocking `.ipynb` saves and kernel startup , python cells formatted with ruff , images render again
-- **local settings**: the keyboard layout lives in a shared `~/.config/editor/layout` , `venv_path` can use variables like `$envdir` , latex / molten / markdown images toggle per machine
-- **terminals and yanking**: no terminal on startup , relative line numbers in terminals , `:Yp` / `:Yf` yank file paths , `<leader>y` yanks without newlines
+- **telescope fully removed**: lsp pickers (`gd` , `gr` , `<leader>fs` , ...) , breakpoints and sessions now use fzf-lua
+- **git keymaps**: `<leader>gc` commits , `<leader>gp` pushes , preview hunk moved to `<leader>gh`
+- **zoxide picker** moved to `<leader>fz`
+- **molten keymaps**: `<localleader>ra` runs the cell and above , `<localleader>rh` / `rH` hide or show outputs
+- **fixes**: windows no longer treats every file as a symlink , no deprecation warnings when saving sessions
 
 see more in [CHANGELOG.md](CHANGELOG.md)
 
