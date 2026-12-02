@@ -1,5 +1,14 @@
 # Change Log
 
+### v3.3
+- **Claude Code integration**: `<leader>cc` continues , `<leader>co` opens a new one and `<leader>cr` resumes claude in the cwd (also from `<leader>fe` with `cc` / `co` / `cr`). `<leader>fc` picks an open claude buffer , `<C-d>` deletes it. A new `nvim` skill lets claude see and change buffers , windows and run commands in the nvim it runs in. Skipped without `claude` installed. See [doc/features/claude.md](doc/features/claude.md).
+- **Terminal picker**: `<leader>ft` lists open terminals (not claude ones) by bufnr , cwd and what runs in them right now , most recently used first. `:TermName <name>` names a terminal , `<C-d>` deletes it.
+- **Winbar**: Each window shows its buffer number as a bold red `[12]` before the name. Claude terminals show `(claude) <folder>`.
+- **Actions group**: New `<leader>a` group: `<leader>ar` rename (was `<leader>cn`) , `<leader>aa` code action (was `<leader>ca`) , `<leader>af` format file or selection , `<leader>ah` switch header / source for c / c++ / cuda. Multicursor moved to `<leader>v` , the color wheel is `:Colorwheel`.
+- **Picker keys**: Find commands moved to `<leader>f:` (was `<leader>fc`). `<leader>fg` searches hidden files too , skipping `.git` , `node_modules` , `.venv` , lock files and the like.
+- **Shell and links**: The shell hooks (`notify_nvim` , the `nvim_claude` wrapper) live in `shell/` now. `links.lua` links them and the skill into place on startup , warning instead of replacing what's there (`:SuppressLinkWarning`).
+- **Fixes**: Terminals whose program sets a title showed the whole command as their name. Floating terminals (fzf-lua pickers) no longer get line numbers.
+
 ### v3.2
 - **Zoxide picker**: `<leader>fe` (was `<leader>fz`) is rebuilt. The left pane is the zoxide list with scores , filtered by zoxide itself , and the bottom row is always where `e <query>` in the shell would go (the query as a folder first , then zoxide's best match). No match turns the query bold red. The right pane lists folders under the root with `fd` (4 deep , one filesystem) , and `<Tab>` / `<S-Tab>` cycle them into the query. `<Enter>` asks what to do with the folder: `ff` , `fg` , `fe` (open the picker again from there) , `gg` (fugitive) , `e` (oil) , `cd` or `m` (mark). See [doc/features/zoxide.md](doc/features/zoxide.md).
 - **Marked paths**: `<leader>ff` and `<leader>fg` search every marked folder (just the cwd by default). Mark with `:Mark` (asks git root or file path in a repo) , from `<leader>fe` , or list and unmark with `:Marks`. Saved with the session.

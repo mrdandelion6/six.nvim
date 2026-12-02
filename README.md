@@ -1,4 +1,4 @@
-# six.nvim ![Version](https://img.shields.io/badge/version-3.2-blue)
+# six.nvim ![Version](https://img.shields.io/badge/version-3.3-blue)
 
 welcome to my custom configuration for neovim. this configuration was originally forked from **kickstart.nvim** but has been greatly changed.
 
@@ -6,12 +6,12 @@ welcome to my custom configuration for neovim. this configuration was originally
 
 ## latest changes
 
-### v3.2
+### v3.3
 
-- **zoxide picker**: `<leader>fe` jumps where `e <query>` would , shows folders under the root to `<Tab>` through , and `<Enter>` chains into files , grep , oil , fugitive , cd or another jump. see [zoxide.md](doc/features/zoxide.md)
-- **marked paths**: `<leader>ff` / `<leader>fg` search every marked folder. `:Mark` , `:Marks` , saved with the session
-- **picker keys**: zoxide is `<leader>fe` , nvim config files `<leader>fn` , notes `<leader>fl`
-- **fixes**: paused `fd` searches no longer leak when a hidden picker is replaced by another
+- **claude code**: `<leader>cc` / `<leader>co` / `<leader>cr` run claude in the cwd , `<leader>fc` picks an open one. claude can drive this nvim through the `nvim` skill. see [claude.md](doc/features/claude.md)
+- **terminal picker**: `<leader>ft` finds open terminals by bufnr , cwd and what runs in them. `:TermName` names one
+- **winbar**: buffer numbers in red before each name
+- **keymaps**: new `<leader>a` actions group (rename , code action , format , header / source) , find commands is `<leader>f:` , `<leader>fg` searches hidden files
 
 see more in [CHANGELOG.md](CHANGELOG.md)
 
@@ -46,6 +46,7 @@ this is an all purpose configuration with a focus on coding in many different pr
 - [local settings](doc/features/local_settings.md): per machine settings in `.localsettings.json`
 - [notebooks](doc/features/notebooks.md): run jupyter code cells in `.ipynb` , `.md` and `.qmd` files (linux only)
 - [latex](doc/features/latex.md): write and compile latex in neovim (linux only)
+- [claude code](doc/features/claude.md): run claude code in terminal buffers and let it drive this nvim (buffers , windows , commands). skipped without `claude` installed
 - [zoxide picker](doc/features/zoxide.md): jump anywhere with zoxide from `<leader>fe` , then find files , grep , open oil / fugitive or chain into another jump. also marks extra folders for `<leader>ff` / `<leader>fg`
 
 ## files
