@@ -195,7 +195,7 @@ function M.setup()
 
   -- the claude shell wrapper (shell/bin/nvim_claude) sends OSC 51
   -- "claude:start;<pwd>" before claude runs and "claude:exit" after it quits.
-  -- claude_cwd marks the terminal as a claude one for <leader>cf and the
+  -- claude_cwd marks the terminal as a claude one for <leader>fc and the
   -- statusline's [claude] label
   vim.api.nvim_create_autocmd('TermRequest', {
     desc = 'Track claude started from a shell in a terminal',
@@ -225,7 +225,7 @@ function M.setup()
   map('n', '<leader>cr', function()
     M.resume()
   end, { desc = '[C]laude [R]esume in cwd' })
-  map('n', '<leader>cf', M.pick, { desc = '[C]laude [F]ind open ones' })
+  map('n', '<leader>fc', M.pick, { desc = '[F]ind [C]laude ones open' })
 end
 
 return M

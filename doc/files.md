@@ -39,7 +39,7 @@ editor setup that isn't tied to any plugin. if something is about a specific plu
 | `icons.lua` | fallback icons for the lazy ui when there's no nerd font |
 | `colors.lua` | the color palette other files use for highlights |
 | `links.lua` | links files from this repo into other programs' folders on startup (ex. the claude skill). never replaces what's there , warns instead. see [suppress_link_warnings](features/local_settings.md#suppress_link_warnings) |
-| `claude.lua` | claude code instances in terminal buffers (`<leader>cc` continue , `<leader>cr` resume , `<leader>co` new , `<leader>cf` find) and the link for the `nvim` skill in `claude/skills/`. skipped without `claude` installed. see [claude.md](features/claude.md) |
+| `claude.lua` | claude code instances in terminal buffers (`<leader>cc` continue , `<leader>cr` resume , `<leader>co` new , `<leader>fc` find) and the link for the `nvim` skill in `claude/skills/`. skipped without `claude` installed. see [claude.md](features/claude.md) |
 | `utils.lua` | shared helpers: git root , memory usage and the process list for `<leader>fm` , copying messages |
 | `marked_paths.lua` | the folders `<leader>ff` / `<leader>fg` search (just the cwd by default). changed with `:Mark` , `:Marks` and `<leader>fe` , saved with the session. see [zoxide.md](features/zoxide.md) |
 
