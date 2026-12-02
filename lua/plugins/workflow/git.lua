@@ -86,6 +86,44 @@ return {
           vim.cmd 'horizontal resize 10'
         end,
       })
+
+      -- <CR> in the status opens the file in the window you came from even when
+      -- that's a terminal. fugitive itself never picks a terminal window: it
+      -- jumps to the next normal one, or splits under the status if there's none
+      vim.api.nvim_create_autocmd('FileType', {
+        group = vim.api.nvim_create_augroup('FugitiveOpenInTerm', { clear = true }),
+        pattern = 'fugitive',
+        callback = function(ev)
+          -- scheduled so it runs after fugitive has set its own buffer maps
+          vim.schedule(function()
+            if not vim.api.nvim_buf_is_valid(ev.buf) then
+              return
+            end
+            vim.keymap.set('n', '<CR>', function()
+              local prev = vim.fn.win_getid(vim.fn.winnr '#')
+              local prev_buf = prev ~= 0 and vim.api.nvim_win_get_buf(prev)
+              local orig = vim.fn.maparg('<Plug>fugitive:<CR>', 'n', false, true)
+              if
+                not prev_buf
+                or prev == vim.api.nvim_get_current_win()
+                or vim.bo[prev_buf].buftype ~= 'terminal'
+                or vim.wo[prev].winfixbuf
+                or not orig.sid
+              then
+                vim.api.nvim_feedkeys(vim.keycode '<Plug>fugitive:<CR>', 'm', false)
+                return
+              end
+              -- ask fugitive for the open command (needs the status cursor),
+              -- then run it from the terminal window
+              local cmd = vim.fn.call(('<SNR>%d_GF'):format(orig.sid), { 'edit' })
+              if cmd ~= '' then
+                vim.api.nvim_set_current_win(prev)
+                vim.cmd(cmd)
+              end
+            end, { buffer = ev.buf, nowait = true, desc = 'Open file (last window, terminals too)' })
+          end)
+        end,
+      })
     end,
   },
 }
