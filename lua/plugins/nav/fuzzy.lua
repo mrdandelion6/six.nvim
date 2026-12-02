@@ -388,6 +388,8 @@ return {
         },
       },
       buffers = {
+        -- no terminals (claude ones included) , <leader>ft and <leader>fc have those
+        no_term_buffers = true,
         keymap = { builtin = { ['<C-d>'] = false } },
         actions = { ['ctrl-x'] = false, ['ctrl-d'] = { fn = actions.buf_del, reload = true } },
       },
