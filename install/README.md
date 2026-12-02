@@ -34,13 +34,13 @@ curl , tar , gzip , unzip , git , gcc , make , python3 , wl-clipboard , xclip.
 
 ### core tools
 
-| tool | system mode (missing) | local mode (missing) | version check |
-| --- | --- | --- | --- |
-| nvim | pacman | appimage in `~/.local/nvim-appimage` , linked from `~/.local/bin` (built from source if glibc is too old) | `NVIM_MIN` |
-| node + npm | pacman | nvm (pinned `NVM_VERSION`) in `~/.nvm` | `NODE_MIN_MAJOR` |
-| yarn | pacman | `npm install -g yarn` if npm is user writable (nvm) | exists |
-| uv , rg , fd , fzf , zoxide | pacman | pinned binary in `~/.local/bin` | exists |
-| tree-sitter , stylua | pinned binary in the nvim-only bin dir | same | exact pin |
+| tool                        | system mode (missing)                  | local mode (missing)                                                                                      | version check    |
+| --------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------- |
+| nvim                        | pacman                                 | appimage in `~/.local/nvim-appimage` , linked from `~/.local/bin` (built from source if glibc is too old) | `NVIM_MIN`       |
+| node + npm                  | pacman                                 | nvm (pinned `NVM_VERSION`) in `~/.nvm`                                                                    | `NODE_MIN_MAJOR` |
+| yarn                        | pacman                                 | `npm install -g yarn` if npm is user writable (nvm)                                                       | exists           |
+| uv , rg , fd , fzf , zoxide | pacman                                 | pinned binary in `~/.local/bin`                                                                           | exists           |
+| tree-sitter , stylua        | pinned binary in the nvim-only bin dir | same                                                                                                      | exact pin        |
 
 ### nvim-only tools (tree-sitter , stylua)
 
@@ -62,20 +62,20 @@ bootstrap never upgrades , modifies or removes an existing install. it only inst
 
 for **nvim** (older than `NVIM_MIN`):
 
-| installed by | what bootstrap does |
-| --- | --- |
-| pacman | tells you which version is too old and to run `sudo pacman -Syu`. it won't upgrade a single package , partial upgrades aren't supported on arch |
-| anything else (apt , dnf , npm , manual ...) | system mode: installs with pacman. local mode: installs the pinned version to `~/.local/bin` |
+| installed by                                 | what bootstrap does                                                                                                                             |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| pacman                                       | tells you which version is too old and to run `sudo pacman -Syu`. it won't upgrade a single package , partial upgrades aren't supported on arch |
+| anything else (apt , dnf , npm , manual ...) | system mode: installs with pacman. local mode: installs the pinned version to `~/.local/bin`                                                    |
 
 after installing , if the old copy still comes first on PATH (e.g. it's in `~/.local/bin`) , or pacman refuses because the old copy is in its way (a file in `/usr/bin` that pacman doesn't own) , the notes say what's blocking and the exact command to remove it. if the new copy wins , the old one is listed as safe to remove.
 
 for **node** (older than `NODE_MIN_MAJOR`): bootstrap never installs a second node over an existing one , other projects may rely on its version.
 
-| installed by | what bootstrap does |
-| --- | --- |
-| pacman | tells you to run `sudo pacman -Syu` |
-| nvm | tells you to run `nvm install --lts && nvm alias default 'lts/*'` |
-| anything else | tells you it's too old and leaves it alone |
+| installed by  | what bootstrap does                                               |
+| ------------- | ----------------------------------------------------------------- |
+| pacman        | tells you to run `sudo pacman -Syu`                               |
+| nvm           | tells you to run `nvm install --lts && nvm alias default 'lts/*'` |
+| anything else | tells you it's too old and leaves it alone                        |
 
 for **uv , rg , fd , fzf , zoxide**: any version works , so an existing copy is always kept.
 
@@ -141,6 +141,7 @@ NODE_MIN_MAJOR="20"
 to update tree-sitter or stylua , bump the pin and run bootstrap again. `pacman -Syu` doesn't touch them.
 
 check latest releases at:
+
 - nvim: https://github.com/neovim/neovim/releases
 - ripgrep: https://github.com/BurntSushi/ripgrep/releases
 - stylua: https://github.com/JohnnyMorganz/StyLua/releases
@@ -214,6 +215,7 @@ mason will automatically install all LSP servers, formatters, and linters on fir
 clipboard over SSH works via OSC 52 — no xclip or display server needed. copy from nvim goes directly to your local clipboard through the terminal. requires a terminal that supports OSC 52 (wezterm, kitty, iTerm2).
 
 for tmux, add to `~/.tmux.conf`:
+
 ```bash
 set -g set-clipboard on
 set -gq allow-passthrough on  # requires tmux 3.3+
@@ -224,6 +226,7 @@ set -ga terminal-overrides ",xterm-256color:Tc"
 if you're on an old tmux (< 3.3), `allow-passthrough` won't work — image.nvim is automatically disabled inside tmux to avoid errors.
 
 also add to `~/.bashrc` on the server:
+
 ```bash
 export TERM=xterm-256color
 export TERM_PROGRAM=WezTerm

@@ -29,13 +29,13 @@ it's safe to run again. it never upgrades or removes something that's already in
 
 ## what gets installed
 
-| tool | how | version check |
-| --- | --- | --- |
-| scoop | asks first , then the official installer | exists |
-| git , uv , fd , fzf , ripgrep , zoxide , make | scoop , if missing | exists |
-| nvim | scoop `neovim` , if missing | `NVIM_MIN` |
-| node + npm | scoop `nodejs-lts` , if missing. an older node is only reported , other projects may rely on it | `NODE_MIN_MAJOR` |
-| tree-sitter , stylua | pinned windows release in `%LOCALAPPDATA%\nvim-data\bootstrap\bin` | exact pin |
+| tool                                          | how                                                                                             | version check    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------- |
+| scoop                                         | asks first , then the official installer                                                        | exists           |
+| git , uv , fd , fzf , ripgrep , zoxide , make | scoop , if missing                                                                              | exists           |
+| nvim                                          | scoop `neovim` , if missing                                                                     | `NVIM_MIN`       |
+| node + npm                                    | scoop `nodejs-lts` , if missing. an older node is only reported , other projects may rely on it | `NODE_MIN_MAJOR` |
+| tree-sitter , stylua                          | pinned windows release in `%LOCALAPPDATA%\nvim-data\bootstrap\bin`                              | exact pin        |
 
 versions come from the same `install/versions.env` as the linux bootstrap. `init.lua` puts the nvim-only bin dir first on nvim's PATH , so the pinned tree-sitter and stylua always win inside nvim.
 

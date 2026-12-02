@@ -36,16 +36,16 @@ colemak-dh moves your movement keys from **hjkl to knei**. the keys those letter
 
 so in practice:
 
-| colemak key | does | qwerty key |
-| ----------- | ---- | ---------- |
-| `k` `n` `e` `i` | left , down , up , right | `h` `j` `k` `l` |
-| `K` / `I` | top / bottom of screen | `H` / `L` |
-| `N` | join lines | `J` |
-| `E` | lsp hover | `K` |
-| `h` / `H` | next / previous search result | `n` / `N` |
-| `j` / `J` | end of word / end of WORD | `e` / `E` |
-| `l` | insert mode (normal) , "inner" text objects (visual / operator) | `i` |
-| `L` | insert at line start | `I` |
+| colemak key     | does                                                            | qwerty key      |
+| --------------- | --------------------------------------------------------------- | --------------- |
+| `k` `n` `e` `i` | left , down , up , right                                        | `h` `j` `k` `l` |
+| `K` / `I`       | top / bottom of screen                                          | `H` / `L`       |
+| `N`             | join lines                                                      | `J`             |
+| `E`             | lsp hover                                                       | `K`             |
+| `h` / `H`       | next / previous search result                                   | `n` / `N`       |
+| `j` / `J`       | end of word / end of WORD                                       | `e` / `E`       |
+| `l`             | insert mode (normal) , "inner" text objects (visual / operator) | `i`             |
+| `L`             | insert at line start                                            | `I`             |
 
 these are remaps , not just single keys , so they work inside key sequences too (`dn` deletes this line and the one below , `clw` changes inside a word , etc).
 

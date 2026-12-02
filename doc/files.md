@@ -24,39 +24,39 @@ the entry point. sets the leader key , puts the pinned tools from `install/` fir
 
 editor setup that isn't tied to any plugin. if something is about a specific plugin (its keymaps , commands or autocommands) , it lives in that plugin's file under `plugins/` instead.
 
-| file | what it's for |
-| ---- | ------------- |
-| `options.lua` | plain vim options (line numbers , tabs , search , splits , scrolloff ...) and turns netrw off |
-| `clipboard.lua` | syncs the system clipboard , using osc 52 over ssh |
-| `local_settings.lua` | loads `.localsettings.json` and the keyboard layout file. see [local_settings.md](features/local_settings.md) |
-| `keymaps.lua` | general keymaps and the colemak-dh / qwerty toggle. see [colemak_layout.md](features/colemak_layout.md) |
-| `cmds.lua` | general user commands (`:Vr` / `:Hr` resize , `:Vst` terminal split , `:Yp` / `:Yf` yank paths) and autocommands (yank highlight , reload changed files , terminal settings ...) |
-| `cursor.lua` | keeps the cursor centered , even at the end of a file |
-| `format.lua` | everything about formatting: `:Format` , format on save and its toggles , `:W` to save without formatting |
-| `filetype.lua` | extra file extensions (`.qmd` , `.cu` , `.hip` ...) |
-| `platform.lua` | os detection and cross-platform helpers. on windows it also picks the shell (msys2 bash or powershell) and a c compiler for treesitter |
-| `lazy.lua` | installs lazy.nvim if it's missing |
-| `icons.lua` | fallback icons for the lazy ui when there's no nerd font |
-| `colors.lua` | the color palette other files use for highlights |
-| `links.lua` | links files from this repo into other programs' folders on startup (ex. the claude skill). never replaces what's there , warns instead. see [suppress_link_warnings](features/local_settings.md#suppress_link_warnings) |
-| `claude.lua` | claude code instances in terminal buffers (`<leader>cc` continue , `<leader>cr` resume , `<leader>co` new , `<leader>fc` find) and the link for the `nvim` skill in `claude/skills/`. skipped without `claude` installed. see [claude.md](features/claude.md) |
-| `terminals.lua` | `<leader>ft` picks an open terminal buffer (not claude ones , those are `<leader>fc`) by bufnr , cwd and what runs in it , most recently used first. `<C-d>` deletes it. `:TermName <name>` names the current terminal |
-| `utils.lua` | shared helpers: git root , memory usage and the process list for `<leader>fm` , copying messages |
-| `marked_paths.lua` | the folders `<leader>ff` / `<leader>fg` search (just the cwd by default). changed with `:Mark` , `:Marks` and `<leader>fe` , saved with the session. see [zoxide.md](features/zoxide.md) |
+| file                 | what it's for                                                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `options.lua`        | plain vim options (line numbers , tabs , search , splits , scrolloff ...) and turns netrw off                                                                                                                                                                 |
+| `clipboard.lua`      | syncs the system clipboard , using osc 52 over ssh                                                                                                                                                                                                            |
+| `local_settings.lua` | loads `.localsettings.json` and the keyboard layout file. see [local_settings.md](features/local_settings.md)                                                                                                                                                 |
+| `keymaps.lua`        | general keymaps and the colemak-dh / qwerty toggle. see [colemak_layout.md](features/colemak_layout.md)                                                                                                                                                       |
+| `cmds.lua`           | general user commands (`:Vr` / `:Hr` resize , `:Vst` terminal split , `:Yp` / `:Yf` yank paths) and autocommands (yank highlight , reload changed files , terminal settings ...)                                                                              |
+| `cursor.lua`         | keeps the cursor centered , even at the end of a file                                                                                                                                                                                                         |
+| `format.lua`         | everything about formatting: `:Format` , format on save and its toggles , `:W` to save without formatting                                                                                                                                                     |
+| `filetype.lua`       | extra file extensions (`.qmd` , `.cu` , `.hip` ...)                                                                                                                                                                                                           |
+| `platform.lua`       | os detection and cross-platform helpers. on windows it also picks the shell (msys2 bash or powershell) and a c compiler for treesitter                                                                                                                        |
+| `lazy.lua`           | installs lazy.nvim if it's missing                                                                                                                                                                                                                            |
+| `icons.lua`          | fallback icons for the lazy ui when there's no nerd font                                                                                                                                                                                                      |
+| `colors.lua`         | the color palette other files use for highlights                                                                                                                                                                                                              |
+| `links.lua`          | links files from this repo into other programs' folders on startup (ex. the claude skill). never replaces what's there , warns instead. see [suppress_link_warnings](features/local_settings.md#suppress_link_warnings)                                       |
+| `claude.lua`         | claude code instances in terminal buffers (`<leader>cc` continue , `<leader>cr` resume , `<leader>co` new , `<leader>fc` find) and the link for the `nvim` skill in `claude/skills/`. skipped without `claude` installed. see [claude.md](features/claude.md) |
+| `terminals.lua`      | `<leader>ft` picks an open terminal buffer (not claude ones , those are `<leader>fc`) by bufnr , cwd and what runs in it , most recently used first. `<C-d>` deletes it. `:TermName <name>` names the current terminal                                        |
+| `utils.lua`          | shared helpers: git root , memory usage and the process list for `<leader>fm` , copying messages                                                                                                                                                              |
+| `marked_paths.lua`   | the folders `<leader>ff` / `<leader>fg` search (just the cwd by default). changed with `:Mark` , `:Marks` and `<leader>fe` , saved with the session. see [zoxide.md](features/zoxide.md)                                                                      |
 
 ## lua/plugins/
 
 every file returns a [lazy.nvim spec](https://lazy.folke.io/spec) , and `init.lua` imports each folder as a whole. so to add a plugin , drop a new file in the folder that fits. there's no list to update.
 
-| folder | what's in it |
-| ------ | ------------ |
-| `editor/` | editing helpers: commenting , multicursor , todo comments ... |
+| folder              | what's in it                                                       |
+| ------------------- | ------------------------------------------------------------------ |
+| `editor/`           | editing helpers: commenting , multicursor , todo comments ...      |
 | `language_support/` | lsp , treesitter , completion , formatting (conform) , latex , csv |
-| `nav/` | finding and moving around files: fzf-lua and oil |
-| `ui/` | colorscheme , status line , which-key , notifications |
-| `workflow/` | git , debugging (dap) , sessions |
-| `notebooks/` | molten , quarto and image rendering. only loaded on linux |
-| `integrations/` | outside services , like discord presence |
+| `nav/`              | finding and moving around files: fzf-lua and oil                   |
+| `ui/`               | colorscheme , status line , which-key , notifications              |
+| `workflow/`         | git , debugging (dap) , sessions                                   |
+| `notebooks/`        | molten , quarto and image rendering. only loaded on linux          |
+| `integrations/`     | outside services , like discord presence                           |
 
 some things to know when changing them:
 
@@ -88,9 +88,9 @@ the bootstrap scripts that install nvim and everything it needs , plus optional 
 
 shell pieces for terminals inside nvim. [links.lua](../lua/core/links.lua) links them into place on startup , and outside nvim they do nothing.
 
-| file | linked to | what it's for |
-| ---- | --------- | ------------- |
-| `bin/notify_nvim` | `~/.local/bin/notify_nvim` | tells nvim the terminal's directory , so the statusline shows it |
-| `bin/nvim_claude` | `~/.local/bin/nvim_claude` | `claude` wrapper: tells nvim when claude starts and quits , and gives it the nvim skill's prompt. only linked with claude installed. see [claude.md](features/claude.md) |
-| `nvim.bash` | `~/.config/shell/nvim.bash` | calls `notify_nvim` when the directory changes , and aliases `claude` to `nvim_claude`. add `[ -f ~/.config/shell/nvim.bash ] && . ~/.config/shell/nvim.bash` to your `~/.bashrc` |
-| `nvim.fish` | `~/.config/fish/conf.d/nvim.fish` | the same for fish , which loads `conf.d` by itself |
+| file              | linked to                         | what it's for                                                                                                                                                                     |
+| ----------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bin/notify_nvim` | `~/.local/bin/notify_nvim`        | tells nvim the terminal's directory , so the statusline shows it                                                                                                                  |
+| `bin/nvim_claude` | `~/.local/bin/nvim_claude`        | `claude` wrapper: tells nvim when claude starts and quits , and gives it the nvim skill's prompt. only linked with claude installed. see [claude.md](features/claude.md)          |
+| `nvim.bash`       | `~/.config/shell/nvim.bash`       | calls `notify_nvim` when the directory changes , and aliases `claude` to `nvim_claude`. add `[ -f ~/.config/shell/nvim.bash ] && . ~/.config/shell/nvim.bash` to your `~/.bashrc` |
+| `nvim.fish`       | `~/.config/fish/conf.d/nvim.fish` | the same for fish , which loads `conf.d` by itself                                                                                                                                |
