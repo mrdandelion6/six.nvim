@@ -139,6 +139,42 @@ return {
       return ignore_file
     end
 
+    -- rg skips binary files by itself (it reads them) , so grep doesn't need the
+    -- extension list above. it gets the same dirs plus text files that are never
+    -- worth searching (generated / minified / lock files). passed with --hidden
+    -- so dotfiles get searched , which is why we also ignore folders in
+    -- excluded_dirs here
+    local grep_excluded_dirs = {
+      '.venv',
+      'venv',
+      '__pycache__',
+    }
+    local grep_excluded_files = {
+      '*.min.js',
+      '*.min.css',
+      '*.map',
+      'package-lock.json',
+      'yarn.lock',
+      'pnpm-lock.yaml',
+    }
+
+    local function rg_ignore_file()
+      local lines = {}
+      for _, dir in ipairs(excluded_dirs) do
+        table.insert(lines, dir .. '/')
+      end
+      for _, dir in ipairs(grep_excluded_dirs) do
+        table.insert(lines, dir .. '/')
+      end
+      for _, pattern in ipairs(grep_excluded_files) do
+        table.insert(lines, pattern)
+      end
+      local ignore_file = vim.fn.stdpath 'cache' .. '/rg-excludes'
+      vim.fn.mkdir(vim.fn.stdpath 'cache', 'p')
+      vim.fn.writefile(lines, ignore_file)
+      return ignore_file
+    end
+
     -- opts.all_filesystems: cross into other mounts (used by :FuzzyAll)
     local function files_cmd(opts)
       opts = opts or {}
@@ -374,7 +410,10 @@ return {
       },
       grep = {
         multiprocess = true,
-        rg_opts = '--column --line-number --no-heading --color=always --smart-case --max-columns=4096 --colors "path:fg:white" --colors "line:fg:white"',
+        -- --hidden searches dotfiles. no --follow: symlinks aren't searched (see rg_ignore_file)
+        rg_opts = '--hidden --ignore-file "'
+          .. rg_ignore_file():gsub('\\', '/')
+          .. '" --column --line-number --no-heading --color=always --smart-case --max-columns=4096 --colors "path:fg:white" --colors "line:fg:white"',
       },
     }
 
