@@ -165,7 +165,9 @@ return { -- for persisting neovim sessions.
         fzf_cb()
       end, {
         prompt = '> ',
-        winopts = { title = ' Sessions ' },
+        -- same size as the <leader>cf claude picker
+        winopts = { title = ' Sessions ', height = 0.4, width = 0.6 },
+        previewer = false,
         -- no fzf-lua actions header , ours replaces it
         headers = false,
         fzf_opts = {

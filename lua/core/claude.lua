@@ -116,10 +116,40 @@ function M.continue(cwd)
   M.start { cwd = cwd, args = { '--continue' } }
 end
 
--- pick one of the open instances and show it in the current window
+-- close claude buffer `buf` (and end claude in it) without closing nvim or
+-- any window: each window showing it switches to its alternate buffer , or
+-- another listed one , or oil in the cwd when there's no other buffer
+function M.delete(buf)
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_get_buf(win) == buf then
+      vim.api.nvim_win_call(win, function()
+        local alt = vim.fn.bufnr '#'
+        if alt <= 0 or alt == buf or not vim.bo[alt].buflisted then
+          alt = nil
+          for _, b in ipairs(vim.api.nvim_list_bufs()) do
+            if b ~= buf and vim.bo[b].buflisted and vim.api.nvim_buf_is_loaded(b) then
+              alt = b
+              break
+            end
+          end
+        end
+        if alt then
+          vim.api.nvim_win_set_buf(win, alt)
+        elseif not pcall(function()
+          require('oil').open(vim.fn.getcwd())
+        end) then
+          vim.api.nvim_win_set_buf(win, vim.api.nvim_create_buf(true, false))
+        end
+      end)
+    end
+  end
+  vim.api.nvim_buf_delete(buf, { force = true })
+end
+
+-- pick one of the open instances and show it in the current window.
+-- <C-d> deletes the picked one (M.delete)
 function M.pick()
-  local bufs = M.instances()
-  if #bufs == 0 then
+  if #M.instances() == 0 then
     vim.notify 'No claude instances open'
     return
   end
@@ -138,11 +168,48 @@ function M.pick()
       done and '  (exited)' or ''
     )
   end
-  vim.ui.select(bufs, { prompt = 'Claude> ', format_item = label }, function(buf)
-    if buf then
-      vim.api.nvim_win_set_buf(0, buf)
+  -- each row starts with the buffer number
+  local function picked(selected)
+    local buf = tonumber(((selected or {})[1] or ''):match '^%s*(%d+)')
+    if buf and vim.api.nvim_buf_is_valid(buf) then
+      return buf
     end
-  end)
+  end
+  -- grayed out <C-d> hint as fzf's header , like the <leader>ss session picker
+  require('fzf-lua').fzf_exec(function(cb)
+    for _, buf in ipairs(M.instances()) do
+      cb(label(buf))
+    end
+    cb()
+  end, {
+    prompt = '> ',
+    winopts = { title = ' Claude ', height = 0.4, width = 0.6 },
+    previewer = false,
+    headers = false,
+    fzf_opts = {
+      ['--no-sort'] = true,
+      ['--header'] = '\n<C-d> delete buffer',
+    },
+    fzf_colors = { ['header'] = { 'fg', 'Comment' } },
+    actions = {
+      ['default'] = function(selected)
+        local buf = picked(selected)
+        if buf then
+          vim.api.nvim_win_set_buf(0, buf)
+        end
+      end,
+      ['ctrl-d'] = {
+        fn = function(selected)
+          local buf = picked(selected)
+          if buf then
+            M.delete(buf)
+            vim.notify('Deleted claude buffer ' .. buf, vim.log.levels.INFO)
+          end
+        end,
+        reload = true,
+      },
+    },
+  })
 end
 
 function M.setup()
@@ -152,7 +219,7 @@ function M.setup()
 
   -- the claude shell wrapper (shell/bin/nvim_claude) sends OSC 51
   -- "claude:start;<pwd>" before claude runs and "claude:exit" after it quits.
-  -- claude_cwd marks the terminal as a claude one for <leader>cl and the
+  -- claude_cwd marks the terminal as a claude one for <leader>cf and the
   -- statusline's [claude] label
   vim.api.nvim_create_autocmd('TermRequest', {
     desc = 'Track claude started from a shell in a terminal',
@@ -182,7 +249,7 @@ function M.setup()
   map('n', '<leader>cr', function()
     M.resume()
   end, { desc = '[C]laude [R]esume in cwd' })
-  map('n', '<leader>cl', M.pick, { desc = '[C]laude [L]ist open ones' })
+  map('n', '<leader>cf', M.pick, { desc = '[C]laude [F]ind open ones' })
 end
 
 return M

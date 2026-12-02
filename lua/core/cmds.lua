@@ -103,11 +103,16 @@ vim.api.nvim_create_autocmd({ 'FocusGained', 'WinEnter', 'BufEnter', 'CursorHold
 -- (ex. claude code) redrew and jumped around. relative numbers only , since
 -- with number on the column fits the largest absolute line , and terminals keep
 -- up to 10000 lines of scrollback (6 columns). relative numbers only go up to
--- the window height , so the column stays at numberwidth (4)
+-- the window height , so the column stays at numberwidth (4).
+-- floating windows are skipped: fzf-lua's pickers are terminals in a float too ,
+-- and with no normal mode in them the numbers are of no use
 vim.api.nvim_create_autocmd('TermOpen', {
   desc = 'Show relative line numbers in terminals',
   group = vim.api.nvim_create_augroup('term_numbers', { clear = true }),
   callback = function()
+    if vim.api.nvim_win_get_config(0).relative ~= '' then
+      return
+    end
     -- opt_local (:setlocal) , not vim.wo (:set) , since :set also changes the
     -- window's global value , which every buffer later opened in that window
     -- (or a window split from it) inherits. with `nvim -c terminal` the

@@ -11,7 +11,7 @@ everything is skipped when the `claude` executable isn't installed: no keymaps ,
 | `<leader>cc`                      | continue the cwd's last chat (`claude --continue`) , in a terminal buffer in the current window |
 | `<leader>cr`                      | claude's own resume picker for the cwd's sessions                                               |
 | `<leader>co`                      | open a new chat in the cwd                                                                      |
-| `<leader>cl`                      | pick one of the open claude buffers and show it                                                 |
+| `<leader>cf`                      | pick an open claude buffer and show it. `<C-d>` deletes it (oil if it was the last buffer)      |
 | `<leader>fe` → `cc` / `cr` / `co` | the same as `<leader>cc` / `cr` / `co` , in the picked folder. works from `:Marks` too          |
 
 resume and continue only look at the cwd's chats. for another folder (or a marked one) , use `<leader>fe` → `cr`.
@@ -29,6 +29,6 @@ on startup the skill folder is linked into `~/.claude/skills/nvim` (or `$CLAUDE_
 inside nvim terminals , `claude` is an alias for the [nvim_claude](../../shell/bin/nvim_claude) wrapper (set up by [shell/nvim.bash](../../shell/nvim.bash) and [nvim.fish](../../shell/nvim.fish) , see [files.md](../files.md#shell)). so `claude` , and aliases like `cc` that call it , work like the keymaps:
 
 - it gets the same system prompt
-- it tells nvim when it starts and quits , so `<leader>cl` lists it and the statusline / winbar shows `[claude] <folder>` while it runs
+- it tells nvim when it starts and quits , so `<leader>cf` lists it and the statusline / winbar shows `[claude] <folder>` while it runs
 
-subcommands (`claude mcp` , `claude update` ...) and output going to a pipe or file just run claude. without the wrapper (`command claude`) , `<leader>cl` still finds it from the process tree and the skill still works , it just isn't told it's inside nvim.
+subcommands (`claude mcp` , `claude update` ...) and output going to a pipe or file just run claude. without the wrapper (`command claude`) , `<leader>cf` still finds it from the process tree and the skill still works , it just isn't told it's inside nvim.
