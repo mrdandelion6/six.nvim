@@ -183,7 +183,7 @@ return {
     end
 
     -- fd processes anywhere under `pid` (fzf -> fzf-lua helper -> fd). other fd
-    -- jobs , e.g. <leader>fp's dir suggestions, aren't under fzf so are left alone
+    -- jobs , e.g. <leader>fz's dir suggestions, aren't under fzf so are left alone
     local function fd_pids_under(pid, acc)
       acc = acc or {}
       for _, child in ipairs(vim.api.nvim_get_proc_children(pid)) do
@@ -283,12 +283,12 @@ return {
       },
       hls = {
         normal = hl_validate 'TelescopeNormal',
-        border = hl_validate 'TelescopeBorder',
+        border = 'FzfLuaBorder',
         title = hl_validate 'TelescopePromptTitle',
         help_normal = hl_validate 'TelescopeNormal',
-        help_border = hl_validate 'TelescopeBorder',
+        help_border = 'FzfLuaBorder',
         preview_normal = hl_validate 'TelescopeNormal',
-        preview_border = hl_validate 'TelescopeBorder',
+        preview_border = 'FzfLuaBorder',
         preview_title = hl_validate 'TelescopePreviewTitle',
         cursor = hl_validate 'Cursor',
         cursorline = hl_validate 'TelescopeSelection',
@@ -303,7 +303,7 @@ return {
         ['bg+'] = { 'bg', 'TelescopeSelection' },
         ['hl+'] = { 'fg', 'TelescopeMatching' },
         ['info'] = { 'fg', 'TelescopeMultiSelection' },
-        ['border'] = { 'fg', 'TelescopeBorder' },
+        ['border'] = { 'fg', 'FzfLuaBorder' },
         ['gutter'] = '-1',
         ['query'] = { 'fg', 'TelescopePromptNormal' },
         ['prompt'] = { 'fg', 'TelescopePromptPrefix' },
@@ -962,7 +962,7 @@ return {
     --   end, { buffer = buf })
     -- end, { desc = '[F]ind files in specific [P]ath (with zoxide)' })
 
-    vim.keymap.set('n', '<leader>fp', function()
+    vim.keymap.set('n', '<leader>fz', function()
       local root = vim.g.start_dir or '.'
       local fd_job = nil -- the fd|fzf job for picker instance
 
@@ -1289,7 +1289,7 @@ return {
       vim.cmd 'startinsert'
       refresh_results ''
       refresh_zoxide ''
-    end, { desc = '[F]ind files in specific [P]ath (with zoxide)' })
+    end, { desc = '[F]ind files with [Z]oxide' })
 
     --
     vim.keymap.set('n', '<leader>/', function()

@@ -16,15 +16,7 @@ return { -- for persisting neovim sessions.
       auto_session_suppress_dirs = nil,
       auto_session_use_git_branch = nil,
       session_lens = {
-        folder_name = false,
-        path_display = { 'truncate' },
-        telescope = {
-          mappings = {
-            delete_session = {
-              ['<C-d>'] = 'delete_session',
-            },
-          },
-        },
+        picker = 'fzf', -- <C-d> in the picker deletes a session
       },
     }
 
@@ -32,7 +24,7 @@ return { -- for persisting neovim sessions.
     vim.api.nvim_create_autocmd('VimLeavePre', {
       callback = function()
         if auto_session.session_exists_for_cwd() then
-          auto_session.SaveSession()
+          auto_session.save_session()
         end
       end,
     })
@@ -40,7 +32,6 @@ return { -- for persisting neovim sessions.
     -- if opened path is a directory and new session , start in oil
     vim.api.nvim_create_autocmd('VimEnter', {
       callback = function()
-        local platform = require 'core.platform'
         local args = vim.fn.argv()
         local started_with_directory = #args == 1 and vim.fn.isdirectory(args[1]) == 1
 
@@ -53,26 +44,18 @@ return { -- for persisting neovim sessions.
     -- added this because no message was displaying automatically.
     local function delete_session_with_notification()
       if auto_session.session_exists_for_cwd() then
-        auto_session.DeleteSession()
+        auto_session.delete_session()
         vim.notify('Deleted session: ' .. vim.fn.getcwd(), vim.log.levels.INFO)
       else
         vim.notify('Session does not exist: ' .. vim.fn.getcwd(), vim.log.levels.WARN)
       end
     end
 
-    vim.keymap.set(
-      'n',
-      '<leader>sq',
-      auto_session.SaveSession,
-      { desc = '[S]ession [Q]uicksave(CWD)' }
-    )
+    vim.keymap.set('n', '<leader>sq', function()
+      auto_session.save_session()
+    end, { desc = '[S]ession [Q]uicksave(CWD)' })
 
-    vim.keymap.set(
-      'n',
-      '<leader>ss',
-      '<cmd>Telescope session-lens<CR>',
-      { desc = '[S]earch [S]essions' }
-    )
+    vim.keymap.set('n', '<leader>ss', auto_session.search, { desc = '[S]earch [S]essions' })
 
     vim.keymap.set(
       'n',

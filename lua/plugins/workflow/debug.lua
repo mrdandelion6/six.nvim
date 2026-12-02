@@ -13,9 +13,6 @@ return {
     -- shows variable values inline while debugging
     'theHamsta/nvim-dap-virtual-text',
 
-    -- telescope integration for debugging
-    'nvim-telescope/telescope-dap.nvim',
-
     -- installs the debug adapters for you
     'williamboman/mason.nvim',
     'jay-babu/mason-nvim-dap.nvim',
@@ -92,7 +89,7 @@ return {
     },
     {
       '<leader>fb',
-      '<cmd>Telescope dap list_breakpoints<cr>',
+      '<cmd>FzfLua dap_breakpoints<cr>',
       desc = '[F]ind [B]reakpoints',
     },
   },
@@ -159,9 +156,6 @@ return {
       virt_lines = false,
       virt_text_win_col = nil,
     }
-
-    -- telescope dap setup
-    require('telescope').load_extension 'dap'
 
     -- change breakpoint icons
     vim.api.nvim_set_hl(0, 'DapBreak', { fg = '#e51400' })

@@ -26,7 +26,7 @@ sudo apt install nodejs
 
 usually , we install formatters / LSP tools through mason , which is automatically handled by the plugins. but installing `stylua` through mason leads `nvim-lspconfig` to launch it as an LSP server , even though we only want to use it as a formatter. this causes errors , hence bootstrap installs it instead (see `install/README.md`).
 
-### telescope.nvim
+### fzf-lua
 
 ```bash
 sudo apt install ripgrep
