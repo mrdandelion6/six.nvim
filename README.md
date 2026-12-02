@@ -10,7 +10,8 @@ welcome to my custom configuration for neovim. this configuration was originally
 
 - **telescope fully removed**: lsp pickers (`gd` , `gr` , `<leader>fs` , ...) , breakpoints and sessions now use fzf-lua
 - **git keymaps**: `<leader>gc` commits , `<leader>gp` pushes , preview hunk moved to `<leader>gh`
-- **zoxide picker** moved to `<leader>fz`
+- **picker keys**: zoxide picker moved to `<leader>fz` , `<leader>fp` lists all pickers , `<leader>fs` is only symbols
+- **sessions**: `<leader>sD` deletes all sessions , `<leader>ss` shows a `<C-d>` delete hint
 - **molten keymaps**: `<localleader>ra` runs the cell and above , `<localleader>rh` / `rH` hide or show outputs
 - **fixes**: windows no longer treats every file as a symlink , no deprecation warnings when saving sessions
 

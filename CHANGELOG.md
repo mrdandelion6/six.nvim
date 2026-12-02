@@ -3,7 +3,8 @@
 ### v3.1
 - **Telescope fully removed**: The LSP pickers (`gd` , `gr` , `gI` , `gt` , `<leader>fs` , `<leader>fS`) , breakpoints (`<leader>fb`) and sessions (`<leader>ss`) now use fzf-lua. Workspace symbols search live as you type.
 - **Git keymaps**: `<leader>gc` runs `:Git commit` and `<leader>gp` runs `:Git push`. Preview hunk moved to `<leader>gh`.
-- **Zoxide picker moved**: Now `<leader>fz` (was `<leader>fp`).
+- **Picker keys**: The zoxide picker is now `<leader>fz` (was `<leader>fp`). `<leader>fp` lists every fzf-lua picker (was `<leader>fs`) , so `<leader>fs` is only document symbols.
+- **Sessions**: `<leader>sD` deletes all sessions after a yes / no picker. The `<leader>ss` picker shows a `<C-d>` delete hint under the results.
 - **Molten keymaps**: `<localleader>ra` runs the cell and everything above it , `<localleader>rh` / `<localleader>rH` hide or show the cell's output / all outputs.
 - **Fixes**: On Windows every file was treated as a symlink and reopened , breaking the window layout. Session save / delete no longer print deprecation warnings. Lockfile pins for the Linux-only plugins were restored.
 - **Docs**: Feature docs moved to `doc/features` , with new pages for the Colemak layout and local settings.
