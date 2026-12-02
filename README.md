@@ -17,24 +17,13 @@ see more in [CHANGELOG.md](CHANGELOG.md)
 
 ## setup
 
-you will generally need the following dependencies installed and on PATH:
+you'll need neovim and a few tools on PATH (git , node , python , a c compiler , ripgrep , fd , zoxide and some others). the [install guide](install/README.md#what-gets-installed) lists all of them.
 
-- curl
-- unzip
-- python
-- python-pip
-- nodejs
-- npm
-- ripgrep
-- zoxide
-
-you can do a quick install for one of the following distros by just running [bootstrap.sh](install/bootstrap.sh):
+the quickest way is [bootstrap.sh](install/bootstrap.sh) , which installs what's missing , with or without sudo (without it , base tools like git and gcc are only checked). see [here](install/README.md) for how to run it. to set things up by hand instead , follow the guide for your distro:
 
 - [Arch](doc/linux/arch/setup.md)
 - [Ubuntu](doc/linux/ubuntu/setup.md)
 - [Rocky](install/README.md#rocky--rhel-notes)
-
-see [here](install/README.md) for instructions on running the script.
 
 on **windows** , run [bootstrap.ps1](install/bootstrap.ps1) from powershell instead , see the [windows guide](doc/windows/setup.md).
 
