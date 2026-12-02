@@ -1166,11 +1166,13 @@ return {
       end
       vim.list_extend(lines, { '', indent .. '> ', '' })
       local input_row = #lines - 2 -- 0-based row of the '> ' line
-      -- room on the right , and never narrower than 40 columns
-      local width = math.max(40, vim.fn.strdisplaywidth(title) + 6)
+      -- room on the right , and never narrower than 52 columns
+      local width = math.max(52, vim.fn.strdisplaywidth(title) + 10)
       for _, line in ipairs(lines) do
-        width = math.max(width, vim.fn.strdisplaywidth(line) + 10)
+        width = math.max(width, vim.fn.strdisplaywidth(line) + 18)
       end
+      -- but never wider than the screen
+      width = math.min(width, vim.o.columns - 4)
 
       local buf = vim.api.nvim_create_buf(false, true)
       vim.bo[buf].bufhidden = 'wipe'
