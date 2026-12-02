@@ -390,6 +390,11 @@ return {
       buffers = {
         -- no terminals (claude ones included) , <leader>ft and <leader>fc have those
         no_term_buffers = true,
+        -- drop the current buffer from the list. the default pins it as an
+        -- unselectable header line (fzf --header-lines=1) , but when the current
+        -- buffer is filtered out (a terminal , e.g. claude) that header swallowed
+        -- the first real buffer instead , so a lone buffer couldn't be picked
+        ignore_current_buffer = true,
         keymap = { builtin = { ['<C-d>'] = false } },
         actions = { ['ctrl-x'] = false, ['ctrl-d'] = { fn = actions.buf_del, reload = true } },
       },
