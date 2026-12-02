@@ -1,5 +1,11 @@
 # Change Log
 
+### v3.2
+- **Zoxide picker**: `<leader>fe` (was `<leader>fz`) is rebuilt. The left pane is the zoxide list with scores , filtered by zoxide itself , and the bottom row is always where `e <query>` in the shell would go (the query as a folder first , then zoxide's best match). No match turns the query bold red. The right pane lists folders under the root with `fd` (4 deep , one filesystem) , and `<Tab>` / `<S-Tab>` cycle them into the query. `<Enter>` asks what to do with the folder: `ff` , `fg` , `fe` (open the picker again from there) , `gg` (fugitive) , `e` (oil) , `cd` or `m` (mark). See [doc/features/zoxide.md](doc/features/zoxide.md).
+- **Marked paths**: `<leader>ff` and `<leader>fg` search every marked folder (just the cwd by default). Mark with `:Mark` (asks git root or file path in a repo) , from `<leader>fe` , or list and unmark with `:Marks`. Saved with the session.
+- **Picker keys**: Neovim config files moved to `<leader>fn` (was `<leader>fe`) , notes moved to `<leader>fl` (was `<leader>fn`).
+- **Fixes**: A hidden picker thrown away by opening another one left its paused `fd` stopped forever instead of killing it.
+
 ### v3.1
 - **Telescope fully removed**: The LSP pickers (`gd` , `gr` , `gI` , `gt` , `<leader>fs` , `<leader>fS`) , breakpoints (`<leader>fb`) and sessions (`<leader>ss`) now use fzf-lua. Workspace symbols search live as you type.
 - **Git keymaps**: `<leader>gc` runs `:Git commit` and `<leader>gp` runs `:Git push`. Preview hunk moved to `<leader>gh`.

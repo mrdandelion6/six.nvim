@@ -1,4 +1,4 @@
-# six.nvim ![Version](https://img.shields.io/badge/version-3.1-blue)
+# six.nvim ![Version](https://img.shields.io/badge/version-3.2-blue)
 
 welcome to my custom configuration for neovim. this configuration was originally forked from **kickstart.nvim** but has been greatly changed.
 
@@ -6,14 +6,12 @@ welcome to my custom configuration for neovim. this configuration was originally
 
 ## latest changes
 
-### v3.1
+### v3.2
 
-- **telescope fully removed**: lsp pickers (`gd` , `gr` , `<leader>fs` , ...) , breakpoints and sessions now use fzf-lua
-- **git keymaps**: `<leader>gc` commits , `<leader>gp` pushes , preview hunk moved to `<leader>gh`
-- **picker keys**: zoxide picker moved to `<leader>fz` , `<leader>fp` lists all pickers , `<leader>fs` is only symbols
-- **sessions**: `<leader>sD` deletes all sessions , `<leader>ss` shows a `<C-d>` delete hint
-- **molten keymaps**: `<localleader>ra` runs the cell and above , `<localleader>rh` / `rH` hide or show outputs
-- **fixes**: windows no longer treats every file as a symlink , no deprecation warnings when saving sessions
+- **zoxide picker**: `<leader>fe` jumps where `e <query>` would , shows folders under the root to `<Tab>` through , and `<Enter>` chains into files , grep , oil , fugitive , cd or another jump. see [zoxide.md](doc/features/zoxide.md)
+- **marked paths**: `<leader>ff` / `<leader>fg` search every marked folder. `:Mark` , `:Marks` , saved with the session
+- **picker keys**: zoxide is `<leader>fe` , nvim config files `<leader>fn` , notes `<leader>fl`
+- **fixes**: paused `fd` searches no longer leak when a hidden picker is replaced by another
 
 see more in [CHANGELOG.md](CHANGELOG.md)
 
@@ -48,6 +46,7 @@ this is an all purpose configuration with a focus on coding in many different pr
 - [local settings](doc/features/local_settings.md): per machine settings in `.localsettings.json`
 - [notebooks](doc/features/notebooks.md): run jupyter code cells in `.ipynb` , `.md` and `.qmd` files (linux only)
 - [latex](doc/features/latex.md): write and compile latex in neovim (linux only)
+- [zoxide picker](doc/features/zoxide.md): jump anywhere with zoxide from `<leader>fe` , then find files , grep , open oil / fugitive or chain into another jump. also marks extra folders for `<leader>ff` / `<leader>fg`
 
 ## files
 
