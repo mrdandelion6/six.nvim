@@ -5,7 +5,7 @@
 # through it too). outside neovim it just runs claude. inside ($NVIM set) it also:
 #   - sends OSC 51 "claude:start;<pwd>" before claude starts and "claude:exit" after it
 #     quits , the same way notify_nvim sends the pwd. core/claude.lua uses them to list
-#     the terminal in <leader>fc and label it [claude] in the statusline
+#     the terminal in <leader>fc and label it (claude) in the statusline
 #   - adds the nvim skill's system prompt , so claude knows it's inside neovim and can
 #     drive it without being told
 # subcommands (claude mcp , claude update , ...) and output that isn't a terminal get

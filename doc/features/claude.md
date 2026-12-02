@@ -29,6 +29,6 @@ on startup the skill folder is linked into `~/.claude/skills/nvim` (or `$CLAUDE_
 inside nvim terminals , `claude` is an alias for the [nvim_claude](../../shell/bin/nvim_claude) wrapper (set up by [shell/nvim.bash](../../shell/nvim.bash) and [nvim.fish](../../shell/nvim.fish) , see [files.md](../files.md#shell)). so `claude` , and aliases like `cc` that call it , work like the keymaps:
 
 - it gets the same system prompt
-- it tells nvim when it starts and quits , so `<leader>fc` lists it and the statusline / winbar shows `[claude] <folder>` while it runs
+- it tells nvim when it starts and quits , so `<leader>fc` lists it and the statusline / winbar shows `(claude) <folder>` while it runs
 
 subcommands (`claude mcp` , `claude update` ...) and output going to a pipe or file just run claude. without the wrapper (`command claude`) , `<leader>fc` still finds it from the process tree and the skill still works , it just isn't told it's inside nvim.

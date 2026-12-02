@@ -107,14 +107,14 @@ return {
 
     local default_b = { fg = '#000000', bg = '#cccccc' }
 
-    -- what a terminal shows instead of its buffer name: [claude] and its folder
+    -- what a terminal shows instead of its buffer name: (claude) and its folder
     -- for claude started with <leader>cc / co / cr (core/claude.lua) , else the
     -- pwd the shell last sent (see TermRequest above) , else the folder it was
     -- started in
     local function terminal_label(buf, name)
       local claude_cwd = vim.b[buf].claude_cwd
       if claude_cwd then
-        return '[claude] ' .. vim.fn.fnamemodify(claude_cwd, ':~')
+        return '(claude) ' .. vim.fn.fnamemodify(claude_cwd, ':~')
       end
       if vim.b[buf].terminal_pwd and vim.b[buf].terminal_pwd ~= '' then
         return vim.b[buf].terminal_pwd
@@ -143,18 +143,33 @@ return {
     local file_name_winbar = vim.deepcopy(file_name)
     file_name_winbar.color = { fg = '#364140', bg = 'NONE' }
 
-    local winbar_config = {
-      lualine_a = {},
-      lualine_b = {},
-      lualine_c = {
-        file_name_winbar,
-      },
-      lualine_x = {},
-      lualine_y = {},
-      lualine_z = {},
-    }
-
     local colors = require 'core.colors'
+
+    -- [bufnr] before the name in each winbar , for :b / :bd and the <leader>ft /
+    -- <leader>fc pickers. bold red in the current window , dimmed in the others
+    local function buf_number(color)
+      return {
+        function()
+          return '[' .. vim.api.nvim_get_current_buf() .. ']'
+        end,
+        color = color,
+        padding = { left = 1, right = 0 },
+      }
+    end
+
+    local function winbar_config(color)
+      return {
+        lualine_a = {},
+        lualine_b = {},
+        lualine_c = {
+          buf_number(color),
+          file_name_winbar,
+        },
+        lualine_x = {},
+        lualine_y = {},
+        lualine_z = {},
+      }
+    end
 
     require('lualine').setup {
       options = {
@@ -295,8 +310,8 @@ return {
           },
         },
       },
-      winbar = winbar_config,
-      inactive_winbar = winbar_config,
+      winbar = winbar_config { fg = colors.vibrant_red, bg = 'NONE', gui = 'bold' },
+      inactive_winbar = winbar_config { fg = '#80394b', bg = 'NONE', gui = 'bold' },
     }
     vim.opt.termguicolors = true
   end,
