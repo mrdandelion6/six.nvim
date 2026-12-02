@@ -17,7 +17,7 @@ see more in [CHANGELOG.md](CHANGELOG.md)
 
 ## setup
 
-you'll need neovim and a few tools on PATH (git , node , python , a c compiler , ripgrep , fd , zoxide and some others). the [install guide](install/README.md#what-gets-installed) lists all of them.
+you'll need neovim and a few tools on PATH (git , node , python , some c compiler , ripgrep , fd , zoxide and some others). the [install guide](install/README.md#what-gets-installed) lists all of them.
 
 the quickest way is [bootstrap.sh](install/bootstrap.sh) , which installs what's missing , with or without sudo (without it , base tools like git and gcc are only checked). see [here](install/README.md) for how to run it. to set things up by hand instead , follow the guide for your distro:
 
@@ -25,7 +25,7 @@ the quickest way is [bootstrap.sh](install/bootstrap.sh) , which installs what's
 - [ubuntu](doc/linux/ubuntu/setup.md)
 - [rocky](install/README.md#rocky--rhel-notes)
 
-on **windows** , run [bootstrap.ps1](install/bootstrap.ps1) from powershell instead , see the [windows guide](doc/windows/setup.md).
+on **windows** , run [bootstrap.ps1](install/bootstrap.ps1) from powershell instead , see the [windows guide](doc/windows/setup.md). i have pretty good support for it.
 
 ## features
 
