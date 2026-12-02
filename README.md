@@ -25,7 +25,7 @@ the quickest way is [bootstrap.sh](install/bootstrap.sh) , which installs what's
 - [ubuntu](doc/linux/ubuntu/setup.md)
 - [rocky](install/README.md#rocky--rhel-notes)
 
-on **windows** , run [bootstrap.ps1](install/bootstrap.ps1) from powershell instead , see the [windows guide](doc/windows/setup.md).
+on **windows** , run [bootstrap.ps1](install/bootstrap.ps1) from powershell instead , see the [windows guide](doc/windows/setup.md). i have pretty good support for it.
 
 ## features
 
