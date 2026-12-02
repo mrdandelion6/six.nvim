@@ -152,6 +152,12 @@ c.stop_channels()
         )
         vim.keymap.set(
           'n',
+          '<localleader>ra',
+          r.run_above,
+          { desc = 'Molten [R]un Cell and [A]bove', silent = true }
+        )
+        vim.keymap.set(
+          'n',
           '<localleader>rA',
           r.run_all,
           { desc = 'Molten [R]un [A]ll Cells', silent = true }
@@ -184,6 +190,18 @@ c.stop_channels()
           '<localleader>rd',
           ':MoltenDelete<CR>',
           { desc = 'Molten [R] [D]elete Cell', silent = true }
+        )
+        vim.keymap.set(
+          'n',
+          '<localleader>rh',
+          ':MoltenToggleVirtual<CR>',
+          { desc = 'Molten [R] [H]ide/Show Cell Output', silent = true }
+        )
+        vim.keymap.set(
+          'n',
+          '<localleader>rH',
+          ':MoltenToggleVirtual!<CR>',
+          { desc = 'Molten [R] [H]ide/Show All Outputs', silent = true }
         )
 
         local open = false
