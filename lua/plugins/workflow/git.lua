@@ -44,7 +44,7 @@ return {
         map('n', '<leader>gR', gitsigns.reset_buffer, { desc = 'git [R]eset buffer' })
 
         -- diff
-        map('n', '<leader>gp', gitsigns.preview_hunk, { desc = 'git [p]review hunk' })
+        map('n', '<leader>gh', gitsigns.preview_hunk, { desc = 'git preview [h]unk' })
         map('n', '<leader>gd', gitsigns.diffthis, { desc = 'git [d]iff against index' })
         map('n', '<leader>gD', function()
           gitsigns.diffthis '@'
@@ -68,6 +68,8 @@ return {
     cmd = { 'G', 'Git', 'Gdiffsplit', 'Gread', 'Gwrite', 'Ggrep', 'GMove', 'GDelete', 'GBrowse' },
     keys = {
       { '<leader>gg', '<cmd>G<cr>', desc = 'Fugitive Status' },
+      { '<leader>gc', '<cmd>Git commit<cr>', desc = 'git [c]ommit' },
+      { '<leader>gp', '<cmd>Git push<cr>', desc = 'git [p]ush' },
     },
     init = function()
       -- open the :G status split 10 lines tall (same as :Hr 10). only once per
