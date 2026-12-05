@@ -130,4 +130,68 @@ vim.api.nvim_create_autocmd('TermOpen', {
   end,
 })
 
+-- QUIT
+-- only :qa / :wqa / :qa! quit nvim. :q , :q! , :wq , :x (and ZZ , ZQ , <C-w>q)
+-- in the last window hide its buffer instead , the way <C-d> in <leader>ft
+-- does (core/terminals.lua: alternate buffer , another one , or oil). nothing
+-- is deleted , so a terminal keeps running. with more than one window (or tab)
+-- they close the window as usual. :quit spelled out is left alone
+
+-- the current window is the only one that isn't floating , in the only tab
+local function last_window()
+  if #vim.api.nvim_list_tabpages() > 1 or vim.api.nvim_win_get_config(0).relative ~= '' then
+    return false
+  end
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if win ~= vim.api.nvim_get_current_win() and vim.api.nvim_win_get_config(win).relative == '' then
+      return false
+    end
+  end
+  return true
+end
+
+-- `cmd` is 'q' , 'wq' or 'x'
+local function quit(cmd, bang)
+  local ok, err = pcall(function()
+    local b = bang and '!' or ''
+    if not last_window() then
+      vim.cmd(cmd .. b)
+      return
+    end
+    if cmd == 'wq' then
+      vim.cmd('write' .. b)
+    elseif cmd == 'x' then
+      vim.cmd('update' .. b)
+    end
+    local buf = vim.api.nvim_get_current_buf()
+    require('core.terminals').leave(0, buf)
+    if vim.api.nvim_get_current_buf() == buf then
+      vim.notify('Last window , nothing else to show. :qa quits nvim', vim.log.levels.INFO)
+    end
+  end)
+  if not ok then
+    -- just "E37: No write since last change" , not the lua traceback
+    vim.api.nvim_echo({ { tostring(err):match 'E%d+:.*' or tostring(err), 'ErrorMsg' } }, true, {})
+  end
+end
+
+for name, cmd in pairs { Quit = 'q', WQuit = 'wq', XQuit = 'x' } do
+  vim.api.nvim_create_user_command(name, function(opts)
+    quit(cmd, opts.bang)
+  end, { bang = true, desc = ':' .. cmd .. ' that hides the buffer in the last window instead of quitting' })
+  -- typed :q / :q! / :wq / :x become :Quit / :Quit! ... only when that's the
+  -- whole command line , so :q in the middle of something else stays
+  vim.keymap.set('ca', cmd, function()
+    if vim.fn.getcmdtype() == ':' and vim.fn.getcmdline() == cmd then
+      return name
+    end
+    return cmd
+  end, { expr = true, desc = ':' .. name })
+end
+
+vim.keymap.set('n', 'ZZ', '<cmd>XQuit<cr>', { desc = ':x , hides the buffer in the last window' })
+vim.keymap.set('n', 'ZQ', '<cmd>Quit!<cr>', { desc = ':q! , hides the buffer in the last window' })
+vim.keymap.set('n', '<C-w>q', '<cmd>Quit<cr>', { desc = ':q , hides the buffer in the last window' })
+vim.keymap.set('n', '<C-w><C-q>', '<cmd>Quit<cr>', { desc = ':q , hides the buffer in the last window' })
+
 -- TODO: add commands and keymaps for C++ compilation
