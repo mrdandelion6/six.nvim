@@ -14,6 +14,8 @@ everything is skipped when the `claude` executable isn't installed: no keymaps ,
 | `<leader>fc`                      | pick an open claude buffer and show it. `<C-d>` deletes it (oil if it was the last buffer)      |
 | `<leader>fe` → `cc` / `cr` / `co` | the same as `<leader>cc` / `cr` / `co` , in the picked folder. works from `:Marks` too          |
 
+when claude started by the keymaps (or `:terminal claude`) quits cleanly , ex. `/exit` , its buffer is deleted the same way as `<C-d>` in `<leader>fc`: the window shows the alternate buffer , another one , or oil. a non zero exit keeps the buffer so the error can be read. claude started from a shell drops back to that shell instead.
+
 resume and continue only look at the cwd's chats. for another folder (or a marked one) , use `<leader>fe` → `cr`.
 
 ## how claude knows it's inside nvim

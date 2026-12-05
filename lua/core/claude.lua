@@ -215,6 +215,30 @@ function M.setup()
     end,
   })
 
+  -- claude run straight in a terminal (the keymaps here , or `:terminal claude`)
+  -- has no shell to go back to , so /exit leaves a dead "[Process exited 0]"
+  -- buffer (listed as "(exited)" in <leader>fc). delete it the way <C-d> in
+  -- <leader>fc does (M.delete: alternate buffer , another one , or oil).
+  -- a non zero exit stays , so the error can be read. claude under a shell
+  -- drops back to the shell , that one is left alone
+  vim.api.nvim_create_autocmd('TermClose', {
+    desc = 'Delete a claude terminal buffer when claude quits',
+    group = vim.api.nvim_create_augroup('claude_exit', { clear = true }),
+    callback = function(ev)
+      local cmd = vim.api.nvim_buf_get_name(ev.buf):match '^term://.-//%d+:(.*)$' or ''
+      local claude = vim.b[ev.buf].claude_cwd or vim.fs.basename(vim.split(cmd, ' ')[1]):match '^claude'
+      if not claude or vim.v.event.status ~= 0 then
+        return
+      end
+      -- after TermClose is done , not from inside it
+      vim.schedule(function()
+        if vim.api.nvim_buf_is_valid(ev.buf) then
+          M.delete(ev.buf)
+        end
+      end)
+    end,
+  })
+
   local map = vim.keymap.set
   map('n', '<leader>cc', function()
     M.continue()
