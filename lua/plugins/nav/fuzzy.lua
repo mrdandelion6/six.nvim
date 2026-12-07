@@ -176,6 +176,8 @@ return {
     end
 
     -- opts.all_filesystems: cross into other mounts (used by :FuzzyAll)
+    -- opts.gitignore: skip what .gitignore excludes (<leader>ff in a git repo , see
+    -- GITIGNORED FILES below). without it gitignored files are listed too
     local function files_cmd(opts)
       opts = opts or {}
       local fd = vim.fn.executable 'fd' == 1 and 'fd' or 'fdfind' -- ubuntu names it fdfind
@@ -187,9 +189,11 @@ return {
         -- instead so symlinked dotfiles still show up
         '--type l',
         '--hidden',
-        '--no-ignore-vcs',
         '--color never',
       }
+      if not opts.gitignore then
+        table.insert(args, '--no-ignore-vcs')
+      end
       if not opts.all_filesystems then
         -- don't cross into other mounts (/proc, /sys, /dev, /run, drives in /mnt).
         -- note: on btrfs, subvolumes count as separate filesystems, so searching
@@ -312,6 +316,12 @@ return {
       end,
     })
 
+    -- --hidden searches dotfiles. no --follow: symlinks aren't searched (see rg_ignore_file).
+    -- rg skips gitignored files by itself , <C-g> in <leader>fg adds --no-ignore-vcs
+    local grep_rg_opts = '--hidden --ignore-file "'
+      .. rg_ignore_file():gsub('\\', '/')
+      .. '" --column --line-number --no-heading --color=always --smart-case --max-columns=4096 --colors "path:fg:white" --colors "line:fg:white"'
+
     fzf.setup {
       { 'default' },
       fzf_opts = {
@@ -417,10 +427,14 @@ return {
       },
       grep = {
         multiprocess = true,
-        -- --hidden searches dotfiles. no --follow: symlinks aren't searched (see rg_ignore_file)
-        rg_opts = '--hidden --ignore-file "'
-          .. rg_ignore_file():gsub('\\', '/')
-          .. '" --column --line-number --no-heading --color=always --smart-case --max-columns=4096 --colors "path:fg:white" --colors "line:fg:white"',
+        rg_opts = grep_rg_opts,
+        -- <C-g> is the gitignored toggle in <leader>fg (GITIGNORED FILES below) , so
+        -- fzf-lua's switch between live grep and fuzzy filtering the results moves
+        -- to <C-f>. live_grep reads these too
+        actions = {
+          ['ctrl-g'] = false,
+          ['ctrl-f'] = { actions.grep_lgrep },
+        },
       },
     }
 
@@ -475,20 +489,88 @@ return {
       end, roots)
     end
 
+    -- GITIGNORED FILES: when a folder <leader>ff / <leader>fg searches is in a git
+    -- repo , gitignored files are hidden. <C-g> shows them and hides them again ,
+    -- the grayed out hint says which. outside a repo there's nothing to hide , so
+    -- no hint and no <C-g> , and gitignored files are listed like before
+    local function in_git(dirs)
+      for _, dir in ipairs(dirs) do
+        if vim.fs.root(dir, '.git') then
+          return true
+        end
+      end
+      return false
+    end
+
+    -- picker opts for searching `dirs`. `with_ignored(show)` returns the opts that
+    -- change with the toggle (fd's cmd , rg's opts) , `show` = list gitignored files
+    local function gitignore_opts(dirs, show, with_ignored)
+      if not in_git(dirs) then
+        return with_ignored(true)
+      end
+      local o = with_ignored(show)
+      o.headers = false -- no fzf-lua header , ours replaces it
+      local hint = '\n<C-g> ' .. (show and 'hide' or 'show') .. ' gitignored files'
+      o.fzf_opts = { ['--header'] = hint }
+      o.fzf_colors = { ['header'] = { 'fg', 'Comment' } }
+      o.actions = {
+        -- open the same picker again with the toggle flipped. resume keeps the query
+        -- , and in <leader>fg whether it's live grep or fuzzy (<C-f>)
+        ['ctrl-g'] = {
+          fn = function(_, opts)
+            opts.__call_fn(
+              vim.tbl_deep_extend(
+                'force',
+                opts.__call_opts or {},
+                gitignore_opts(dirs, not show, with_ignored),
+                { resume = true }
+              )
+            )
+          end,
+          reuse = true,
+          header = false,
+        },
+      }
+      return o
+    end
+
+    -- every picker that searches a folder goes through these two , so they all get
+    -- the toggle: <leader>ff , <leader>fg , <leader>fn , <leader>fl and ff / fg from
+    -- <leader>fe. `o` is the picker's own opts (cwd , title ...) , `dirs` the folders
+    -- searched (o.cwd when nil). `search_paths` is fd's extra paths , ex. ' . a b'
+
+    -- fzf.files , gitignored files hidden in a git repo (<C-g> shows them)
+    local function find_files(o, dirs, search_paths)
+      local toggle = gitignore_opts(dirs or { o.cwd }, false, function(show)
+        return { cmd = files_cmd { gitignore = not show } .. (search_paths or '') }
+      end)
+      fzf.files(vim.tbl_extend('force', o, toggle))
+    end
+
+    -- fzf.live_grep , gitignored files hidden in a git repo (<C-g> shows them)
+    local function grep_files(o, dirs)
+      local toggle = gitignore_opts(dirs or { o.cwd }, false, function(show)
+        return { rg_opts = show and ('--no-ignore-vcs ' .. grep_rg_opts) or grep_rg_opts }
+      end)
+      fzf.live_grep(vim.tbl_extend('force', o, toggle))
+    end
+
     vim.keymap.set('n', '<leader>fg', function()
       local roots = marked_roots()
+      local o
       if not roots then
-        fzf.live_grep { cwd = vim.g.start_dir }
+        o = { cwd = vim.g.start_dir }
       elseif #roots == 1 then
-        fzf.live_grep { cwd = roots[1] }
+        o = { cwd = roots[1] }
       else
         -- fzf-lua makes search_paths relative to nvim's cwd , so run from there
-        fzf.live_grep {
+        o = {
           cwd = vim.fn.getcwd(),
           search_paths = roots,
           winopts = { title = ' Grep in ' .. #roots .. ' marked paths ' },
         }
       end
+      grep_files(o, roots)
     end, { desc = '[F]ind by [G]rep (marked paths)' })
 
     vim.keymap.set('n', '<leader>fd', fzf.diagnostics_workspace, { desc = '[F]ind [D]iagnostics' })
@@ -980,13 +1062,14 @@ return {
     vim.keymap.set('n', '<leader><leader>', fzf.buffers, { desc = '[ ] Find existing buffers' })
 
     vim.keymap.set('n', '<leader>fn', function()
-      fzf.files { cwd = vim.fn.stdpath 'config', prompt = 'Find Files in Neovim Config> ' }
+      find_files { cwd = vim.fn.stdpath 'config', prompt = 'Find Files in Neovim Config> ' }
     end, { desc = '[F]ind [N]eovim files' })
 
     -- notes_path: my learn-to-code notes repo
     vim.keymap.set('n', '<leader>fl', function()
       if vim.g.local_settings and vim.g.local_settings.notes_path then
-        fzf.files { cwd = vim.g.local_settings.notes_path, prompt = 'Find Code Notes> ' }
+        local notes = vim.fn.expand(vim.g.local_settings.notes_path)
+        find_files { cwd = notes, prompt = 'Find Code Notes> ' }
       else
         print 'ERROR (fuzzy.lua): notes_path not set'
       end
@@ -994,21 +1077,20 @@ return {
 
     vim.keymap.set('n', '<leader>ff', function()
       local roots = marked_roots()
+      local o, search_paths = nil, ''
       if not roots then
-        fzf.files { cwd = vim.g.start_dir }
+        o = { cwd = vim.g.start_dir }
       elseif #roots == 1 then
-        fzf.files { cwd = roots[1] }
+        o = { cwd = roots[1] }
       else
         -- fd takes several search paths after the pattern. the cwd's files
         -- show as ./file , the others relative to the cwd or absolute
         local cwd = vim.fn.getcwd()
         local paths = vim.tbl_map(fzf_libuv.shellescape, relative_roots(roots, cwd))
-        fzf.files {
-          cwd = cwd,
-          cmd = files_cmd() .. ' . ' .. table.concat(paths, ' '),
-          winopts = { title = ' Files in ' .. #roots .. ' marked paths ' },
-        }
+        search_paths = ' . ' .. table.concat(paths, ' ')
+        o = { cwd = cwd, winopts = { title = ' Files in ' .. #roots .. ' marked paths ' } }
       end
+      find_files(o, roots, search_paths)
     end, { desc = '[F]ind [F]iles (marked paths)' })
 
     -- rarely needed, so no keymap: fuzzy find the whole pc from / across every
@@ -1267,7 +1349,7 @@ return {
         label = 'find files',
         go = true,
         run = function(p)
-          fzf.files { cwd = p }
+          find_files { cwd = p }
         end,
       },
       {
@@ -1275,7 +1357,7 @@ return {
         label = 'grep',
         go = true,
         run = function(p)
-          fzf.live_grep { cwd = p }
+          grep_files { cwd = p }
         end,
       },
       {
