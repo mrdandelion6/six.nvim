@@ -232,12 +232,102 @@ local function open(gitdir)
   end
 end
 
+local hint = '\n<C-r> check again (fetches every repo)'
+
+-- a free port on this machine for fzf's --listen , so the header can be changed from here
+local function free_port()
+  local tcp = vim.uv.new_tcp()
+  if not tcp then
+    return
+  end
+  local port
+  if tcp:bind('127.0.0.1', 0) then
+    port = (tcp:getsockname() or {}).port
+  end
+  tcp:close()
+  return port
+end
+
+-- sends an action to the fzf listening on `port` , ex. 'change-header:...'.
+-- on_fail() when fzf isn't there (closed , or not listening yet)
+local function send(port, action, on_fail)
+  local tcp = vim.uv.new_tcp()
+  if not tcp then
+    return
+  end
+  tcp:connect('127.0.0.1', port, function(err)
+    if err then
+      tcp:close()
+      return on_fail and on_fail()
+    end
+    tcp:write(
+      ('POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s'):format(
+        #action,
+        action
+      ),
+      function()
+        tcp:read_start(function(_, data)
+          if not data and not tcp:is_closing() then
+            tcp:close()
+          end
+        end)
+      end
+    )
+  end)
+end
+
+-- while the repos are checked the header says fetching , in lime with the dots going
+-- 1 , 2 , 3 , then it goes back to the hint. returns the function that stops it.
+-- only the newest check (<C-r> while one is still going starts another) touches the header
+local generation = 0
+local function fetching(port)
+  if not port then
+    return function() end
+  end
+  generation = generation + 1
+  local gen = generation
+  local frames = {}
+  for i = 1, 3 do
+    frames[i] = 'change-header:\n'
+      .. require('fzf-lua').utils.ansi_from_rgb('#a6e22e', 'fetching' .. string.rep('.', i))
+  end
+  local timer = assert(vim.uv.new_timer())
+  local frame, misses = 0, 0
+  local function stop()
+    if not timer:is_closing() then
+      timer:stop()
+      timer:close()
+    end
+  end
+  timer:start(0, 400, function()
+    if gen ~= generation then
+      return vim.schedule(stop)
+    end
+    frame = frame % 3 + 1
+    send(port, frames[frame], function()
+      -- fzf is gone (the picker was closed) , no need to keep going
+      misses = misses + 1
+      if misses >= 5 then
+        vim.schedule(stop)
+      end
+    end)
+  end)
+  return function()
+    stop()
+    if gen == generation then
+      send(port, 'change-header:' .. hint)
+    end
+  end
+end
+
 function M.pick()
   -- the rows of the last listing , by their plain text , to find the picked repo
   local by_line = {}
+  local port = free_port()
   require('fzf-lua').fzf_exec(function(cb)
     local list = paths()
     local results, pending = {}, #list
+    local done_fetching = fetching(port)
     -- once every repo is checked , list them in order. a repo found twice (a path
     -- inside another one) shows once
     local function finish()
@@ -255,8 +345,10 @@ function M.pick()
         cb(item.line)
       end
       cb()
+      done_fetching()
     end
     if pending == 0 then
+      done_fetching()
       return cb()
     end
     for i, path in ipairs(list) do
@@ -277,7 +369,8 @@ function M.pick()
     headers = false,
     fzf_opts = {
       ['--no-sort'] = true,
-      ['--header'] = '\n<C-r> check again (fetches every repo)',
+      ['--header'] = port and '\n' or hint,
+      ['--listen'] = port and ('127.0.0.1:' .. port) or nil,
     },
     fzf_colors = { ['header'] = { 'fg', 'Comment' } },
     actions = {
