@@ -14,7 +14,8 @@ the first time you run `nvim` , it's generated from [.localsettings_template.jso
     "latex_support": false,
     "render_markdown_images": false,
     "keyboard_layout_path": "~/.config/editor/layout",
-    "suppress_link_warnings": {}
+    "suppress_link_warnings": {},
+    "common_git_checks": ["~/.claude", "~/.dotfiles", { "path": "~/.winfiles", "os": "windows" }]
 }
 ```
 
@@ -33,6 +34,17 @@ the file that stores whether you're on `colemak` or `qwerty`. defaults to `~/.co
 ### notes_path
 
 a folder of notes you want to search often. `<leader>fl` opens a fuzzy finder over it. i point it at my [learn-to-code](https://github.com/mrdandelion6/learn-to-code) notes repo , feel free to clone it and use it too.
+
+### common_git_checks
+
+the repos `<leader>gl` lists , each with the state of the whole repo in front:
+
+- what the work tree is: `[clean]` , `[dirty]` (changes not staged or untracked files) , `[staged]` (only staged changes) , `[conflict]` , or what git is in the middle of (`[merging]` , `[rebasing]` , `[cherry-picking]` , `[reverting]` , `[bisecting]`)
+- then `↑n` for commits not pushed and `↓n` for commits not pulled , or `no upstream` / `detached`
+
+every repo is fetched first (in parallel , up to 15s each) , so `↑` / `↓` are up to date. a fetch that fails (no network) says `fetch failed` and shows what's known locally. `<CR>` opens the repo's fugitive status (`:G`) , `<C-r>` checks them all again.
+
+an entry is a path (`~` and `$VAR` work) , or `{ "path": ... , "os": "windows" }` to list it on one os only (`windows` , `linux` or `mac`). this config's own repo and `notes_path` are always listed first. a path that doesn't exist or isn't a git repo is left out without a warning. without the field , the defaults above are used.
 
 ### exclude_autoformat
 

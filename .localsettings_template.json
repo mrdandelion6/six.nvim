@@ -7,5 +7,6 @@
     "latex_support": false,
     "render_markdown_images": false,
     "keyboard_layout_path": "~/.config/editor/layout",
-    "suppress_link_warnings": {}
+    "suppress_link_warnings": {},
+    "common_git_checks": ["~/.claude", "~/.dotfiles", { "path": "~/.winfiles", "os": "windows" }]
 }

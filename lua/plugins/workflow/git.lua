@@ -70,6 +70,13 @@ return {
       { '<leader>gg', '<cmd>G<cr>', desc = 'Fugitive Status' },
       { '<leader>gc', '<cmd>Git commit<cr>', desc = 'git [c]ommit' },
       { '<leader>gp', '<cmd>Git push<cr>', desc = 'git [p]ush' },
+      {
+        '<leader>gl',
+        function()
+          require('core.git_checks').pick()
+        end,
+        desc = 'git [l]ist my repos and their state',
+      },
     },
     init = function()
       -- open the :G status split 10 lines tall (same as :Hr 10). only once per
