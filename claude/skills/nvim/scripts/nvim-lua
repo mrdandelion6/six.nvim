@@ -38,6 +38,9 @@ case "$env_buf" in '' | *[!0-9]*) env_buf=nil ;; esac
 
 tmp="$(mktemp "${TMPDIR:-/tmp}/nvim-lua.XXXXXX")" || exit 2
 trap 'rm -f "$tmp"' EXIT
+# windows (git bash / msys): nvim can't open a /tmp/... path , give it C:/...
+tmp_nvim="$tmp"
+command -v cygpath >/dev/null 2>&1 && tmp_nvim="$(cygpath -m "$tmp")"
 
 # the prelude goes on the same line as the code's first line , so line numbers
 # in errors match the code as written
@@ -53,18 +56,20 @@ printf '%s%s\n' "$prelude" "$code" >"$tmp"
 # result as a string. errors start with a marker so we can exit 1 on them
 runner='(function(p) local f, e = loadfile(p) if not f then return "\001nvim-lua: " .. e end local r = vim.F.pack_len(pcall(f)) if not r[1] then return "\001nvim-lua: " .. tostring(r[2]) end if r.n < 2 or r[2] == nil and r.n == 2 then return "" end if r.n == 2 and type(r[2]) == "string" then return r[2] end if r.n == 2 then return vim.inspect(r[2]) end return vim.inspect({ unpack(r, 2, r.n) }) end)(_A)'
 
-run=(nvim --server "$NVIM" --remote-expr "luaeval('$runner', '$tmp')")
+# --headless: without it , nvim on windows starts its terminal ui for the call
+# and prints that ui's escape codes in place of the reply
+run=(nvim --headless --server "$NVIM" --remote-expr "luaeval('$runner', '$tmp_nvim')")
 # nvim answers once it's free , so a prompt or a key it's waiting for blocks
 # the reply. give up after a while instead of hanging the caller
 if command -v timeout >/dev/null 2>&1; then
-  out="$(timeout 10 "${run[@]}" 2>&1)"
+  out="$(timeout 10 "${run[@]}" </dev/null 2>&1)"
   status=$?
   if [ $status -eq 124 ]; then
     echo 'nvim-lua: no reply from nvim in 10s (is it waiting on a prompt or a key?)' >&2
     exit 2
   fi
 else
-  out="$("${run[@]}" 2>&1)"
+  out="$("${run[@]}" </dev/null 2>&1)"
   status=$?
 fi
 
