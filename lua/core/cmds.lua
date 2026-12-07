@@ -194,4 +194,39 @@ vim.keymap.set('n', 'ZQ', '<cmd>Quit!<cr>', { desc = ':q! , hides the buffer in 
 vim.keymap.set('n', '<C-w>q', '<cmd>Quit<cr>', { desc = ':q , hides the buffer in the last window' })
 vim.keymap.set('n', '<C-w><C-q>', '<cmd>Quit<cr>', { desc = ':q , hides the buffer in the last window' })
 
+-- BUFFER DELETE
+-- :bd on a terminal (claude or any other) ends its job and deletes it with no
+-- E89 "will be killed" , the way <C-d> in <leader>ft / <leader>fc does
+-- (core/terminals.lua: each window showing it switches away , none close).
+-- other buffers go through the usual :bd. takes buffer numbers / names too
+vim.api.nvim_create_user_command('BDelete', function(opts)
+  local bufs = {}
+  for _, arg in ipairs(opts.fargs) do
+    table.insert(bufs, tonumber(arg) or vim.fn.bufnr(arg))
+  end
+  if #bufs == 0 then
+    bufs = { vim.api.nvim_get_current_buf() }
+  end
+  for _, buf in ipairs(bufs) do
+    local ok, err = pcall(function()
+      if buf > 0 and vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == 'terminal' then
+        require('core.terminals').delete(buf)
+      else
+        vim.cmd('bdelete' .. (opts.bang and '!' or '') .. ' ' .. buf)
+      end
+    end)
+    if not ok then
+      vim.api.nvim_echo({ { tostring(err):match 'E%d+:.*' or tostring(err), 'ErrorMsg' } }, true, {})
+    end
+  end
+end, { bang = true, nargs = '*', complete = 'buffer', desc = ':bd that deletes a running terminal without E89' })
+
+-- typed :bd becomes :BDelete when it starts the command line , so :bd 5 too
+vim.keymap.set('ca', 'bd', function()
+  if vim.fn.getcmdtype() == ':' and vim.fn.getcmdline() == 'bd' then
+    return 'BDelete'
+  end
+  return 'bd'
+end, { expr = true, desc = ':BDelete' })
+
 -- TODO: add commands and keymaps for C++ compilation
