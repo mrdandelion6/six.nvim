@@ -40,8 +40,13 @@ platform-bound (`require('core.platform').is_windows()` etc.).
 
 ## Docs to update in the same change
 
-- `CHANGELOG.md`: a bullet under the newest version at the top for anything a user would
-  notice (new keys, changed keys, new settings, fixes).
+- `CHANGELOG.md`: a bullet under the newest version at the top, sized to how big the
+  change is (user, 2026-12-07). The details go in the docs, not here.
+  - Small tweaks, fixes, and changes to the claude skills or docs: no entry.
+  - A small feature or a changed key: one short sentence (ex. `<leader>gl` got one line).
+  - A bigger feature or a change to how things work: two sentences at most (ex. the link
+    scripts).
+  - Only a very big feature gets a longer explanation.
 - `doc/files.md`: a row for a new file in `lua/core/` (or wherever the table covers).
 - `doc/features/*.md`: when the feature has a page (`local_settings.md` for settings fields,
   `claude.md`, `zoxide.md` ...).
