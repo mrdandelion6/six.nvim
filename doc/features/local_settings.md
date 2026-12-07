@@ -42,6 +42,8 @@ the repos `<leader>gl` lists , each with the state of the whole repo in front:
 - what the work tree is: `[clean]` , `[dirty]` (changes not staged or untracked files) , `[staged]` (only staged changes) , `[conflict]` , or what git is in the middle of (`[merging]` , `[rebasing]` , `[cherry-picking]` , `[reverting]` , `[bisecting]`)
 - then `↑n` for commits not pushed and `↓n` for commits not pulled , or `no upstream` / `detached`
 
+the rows are grouped by state: clean repos at the top , then clean ones with `↑` / `↓` (or no upstream) , staged , dirty , and conflicts or a merge / rebase at the bottom by the prompt , where the cursor starts. typing filters without reordering them.
+
 every repo is fetched first (in parallel , up to 15s each) , so `↑` / `↓` are up to date. a fetch that fails (no network) says `fetch failed` and shows what's known locally. `<CR>` opens the repo's fugitive status (`:G`) , `<C-r>` checks them all again.
 
 an entry is a path (`~` and `$VAR` work) , or `{ "path": ... , "os": "windows" }` to list it on one os only (`windows` , `linux` or `mac`). this config's own repo and `notes_path` are always listed first. a path that doesn't exist or isn't a git repo is left out without a warning. without the field , the defaults above are used.

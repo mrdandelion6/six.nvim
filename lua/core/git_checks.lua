@@ -3,7 +3,7 @@
 -- front: [clean] , [dirty] , [staged] , [conflict] , [merging] , [rebasing] ... plus
 -- ↑n (commits not pushed) and ↓n (commits not pulled). each repo is fetched first , so
 -- ↑ / ↓ are up to date. <CR> opens the fugitive status (:G) of the picked repo ,
--- <C-r> checks them all again.
+-- <C-r> checks them all again. the rows are grouped by state , clean at the top.
 -- the repos come from common_git_checks in .localsettings.json , plus this config's own
 -- repo and notes_path. paths that aren't a git repo are left out without a word.
 -- see doc/features/local_settings.md#common_git_checks
@@ -127,20 +127,21 @@ local function check(path, done)
   end)
 end
 
--- the prefix: what the work tree is , then ↑ / ↓. returns the text and its color
+-- the prefix: what the work tree is , then ↑ / ↓. returns the text , its color and
+-- how bad it is (1 clean ... 5 conflict or mid merge / rebase) , for the order
 local function state(repo)
   local s = repo.status
-  local word, color
+  local word, color, rank
   if repo.op then
-    word, color = repo.op, 'red'
+    word, color, rank = repo.op, 'red', 5
   elseif s.conflict then
-    word, color = 'conflict', 'red'
+    word, color, rank = 'conflict', 'red', 5
   elseif s.unstaged then
-    word, color = 'dirty', 'yellow'
+    word, color, rank = 'dirty', 'yellow', 4
   elseif s.staged then
-    word, color = 'staged', 'cyan'
+    word, color, rank = 'staged', 'cyan', 3
   else
-    word, color = 'clean', 'green'
+    word, color, rank = 'clean', 'green', 1
   end
   local parts = { word }
   if s.branch == '(detached)' then
@@ -155,20 +156,26 @@ local function state(repo)
       table.insert(parts, '↓' .. s.behind)
     end
   end
+  -- clean but ↑ / ↓ , no upstream or detached
   if color == 'green' and #parts > 1 then
-    color = 'yellow'
+    color, rank = 'yellow', 2
   end
-  return '[' .. table.concat(parts, ' ') .. ']', color
+  return '[' .. table.concat(parts, ' ') .. ']', color, rank
 end
 
--- the rows , each one plain (for widths and to find the picked repo) and colored
+-- the rows , each one plain (for widths and to find the picked repo) and colored.
+-- grouped by state , worst first: fzf shows the first row at the bottom by the
+-- prompt , so clean repos end up at the top and the cursor starts on the worst one.
+-- each group reads top to bottom in the order of the paths
 local function rows(repos)
   local items, w = {}, { 0, 0, 0 }
-  for _, repo in ipairs(repos) do
-    local prefix, color = state(repo)
+  for i, repo in ipairs(repos) do
+    local prefix, color, rank = state(repo)
     local item = {
       repo = repo,
       color = color,
+      rank = rank,
+      index = i,
       cols = {
         prefix,
         vim.fs.basename(repo.root),
@@ -181,6 +188,12 @@ local function rows(repos)
     end
     table.insert(items, item)
   end
+  table.sort(items, function(a, b)
+    if a.rank ~= b.rank then
+      return a.rank > b.rank
+    end
+    return a.index > b.index
+  end)
   local ansi = require('fzf-lua').utils.ansi_codes
   for _, item in ipairs(items) do
     local plain, colored = {}, {}
