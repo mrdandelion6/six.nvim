@@ -87,6 +87,12 @@ Never run `:Lazy reload` or anything else that can print through `nvim-lua` dire
 leaves nvim stuck on a prompt and the rpc call hangs. If nvim stops answering, run
 `apply.lua unstick`.
 
+### Say which it is, last
+
+End every config change's final message with one short line on its own: either that
+it's already live in their running nvim, or that they need to restart nvim (and why). Not
+buried in a paragraph (user, 2026-12-07).
+
 ### When it can't be applied live
 
 Tell the user at the end, plainly, that they need to quit and reopen nvim, and why
