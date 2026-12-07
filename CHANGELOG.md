@@ -3,6 +3,7 @@
 ### v3.3
 - **Claude Code integration**: `<leader>cc` continues , `<leader>co` opens a new one and `<leader>cr` resumes claude in the cwd (also from `<leader>fe` with `cc` / `co` / `cr`). `<leader>fc` picks an open claude buffer , `<C-d>` deletes it. A new `nvim` skill lets claude see and change buffers , windows and run commands in the nvim it runs in. Skipped without `claude` installed. See [doc/features/claude.md](doc/features/claude.md).
 - **Terminal picker**: `<leader>ft` lists open terminals (not claude ones) by bufnr , cwd and what runs in them right now , most recently used first. `:TermName <name>` names a terminal , `<C-d>` deletes it.
+- **Claude restart**: `<leader>cs` in a claude buffer quits claude and resumes the same chat.
 - **Git repo checks**: `<leader>gl` lists your common repos (`common_git_checks`) with their state (ex. `[dirty ↑2]`) and opens fugitive for one.
 - **Gitignored files**: File pickers hide gitignored files inside a git repo , `<C-g>` shows them. The live grep / fuzzy switch in `<leader>fg` is `<C-f>` now.
 - **Claude config skill**: A `nvim-config` skill for when claude edits this config: what to follow , what docs to update , and applying the change live.

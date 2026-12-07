@@ -11,12 +11,22 @@ everything is skipped when the `claude` executable isn't installed: no keymaps ,
 | `<leader>cc`                      | continue the cwd's last chat (`claude --continue`) , in a terminal buffer in the current window |
 | `<leader>cr`                      | claude's own resume picker for the cwd's sessions                                               |
 | `<leader>co`                      | open a new chat in the cwd                                                                      |
+| `<leader>cs`                      | restart the claude in this buffer and resume the same chat , see [restarting](#restarting)      |
 | `<leader>fc`                      | pick an open claude buffer and show it. `<C-d>` deletes it (oil if it was the last buffer)      |
 | `<leader>fe` → `cc` / `cr` / `co` | the same as `<leader>cc` / `cr` / `co` , in the picked folder. works from `:Marks` too          |
 
 when claude started by the keymaps (or `:terminal claude`) quits cleanly , ex. `/exit` , its buffer is deleted the same way as `<C-d>` in `<leader>fc`: the window shows the alternate buffer , another one , or oil. a non zero exit keeps the buffer so the error can be read. claude started from a shell drops back to that shell instead.
 
 resume and continue only look at the cwd's chats. for another folder (or a marked one) , use `<leader>fe` → `cr`.
+
+## restarting
+
+claude has no restart command , so `<leader>cs` does the `/exit` and `claude --resume <id>` by hand , to pick up changed settings , skills , mcp servers or a claude update. it clears what's typed in claude's input first (`<Esc>` `ggdG` when `editorMode` is `vim` in claude's `settings.json` , else `<C-u>`) , types `/exit` , and reads the session id claude prints when it quits. then:
+
+- claude started by the keymaps (or `:terminal claude`): a new buffer resumes the chat , in every window the old one was in , and the old buffer is deleted. its `:TermName` carries over
+- claude started from a shell: the same shell runs `claude --resume <id>`
+
+an empty chat prints no id , so it's `--continue` instead. if claude doesn't quit within 15s (ex. a prompt took the keys) it gives up , and a later `/exit` is a plain one.
 
 ## how claude knows it's inside nvim
 
