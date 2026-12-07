@@ -72,7 +72,7 @@ not in the template. set it to override the shell `:terminal` uses , for example
 
 ### suppress_link_warnings
 
-on startup nvim links some files from this repo into other programs' folders ([links.lua](../../lua/core/links.lua)) , ex. the claude skill into `~/.claude/skills/nvim`. if something else is already there , it's left alone and you get a warning. `:SuppressLinkWarning <group>/<id>` (the warning names it) hides that warning for good by adding it here , grouped by what the link is for. `"*"` in a group's list hides all of that group's warnings.
+on startup nvim links some files from this repo into other programs' folders ([links.lua](../../lua/core/links.lua)) , ex. the claude skill into `~/.claude/skills/nvim`. each folder lists its own links in its `link.lua` (`shell/` , `claude/`) , which you can also run by hand: `nvim -l ~/.config/nvim/shell/link.lua`. if something else is already there , or the program's folder doesn't exist (ex. no `~/.config/fish` without fish) , it's left alone and you get a warning. `:SuppressLinkWarning <group>/<id>` (the warning names it) hides that warning for good by adding it here , grouped by what the link is for. `"*"` in a group's list hides all of that group's warnings.
 
 ```json
 "suppress_link_warnings": {

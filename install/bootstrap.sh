@@ -504,6 +504,28 @@ clone_config() {
 }
 
 # ============================================================
+#  LINKS
+# ============================================================
+# the shell hooks and claude skills in the config , linked to where their programs read
+# them. nvim makes the same links on startup (lua/core/links.lua) , this makes them right
+# away. each folder's link.lua runs by hand too: nvim -l ~/.config/nvim/shell/link.lua
+link_files() {
+  local config="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+  local nvim_bin
+  nvim_bin="$(command -v nvim || echo "$HOME/.local/bin/nvim")"
+  if [ ! -x "$nvim_bin" ] || [ ! -d "$config" ]; then
+    warn "skipping links (no nvim or no config yet) , nvim makes them on its first start"
+    return
+  fi
+  local folder
+  for folder in shell claude; do
+    if [ -f "$config/$folder/link.lua" ]; then
+      "$nvim_bin" -l "$config/$folder/link.lua" || warn "linking $folder/ failed"
+    fi
+  done
+}
+
+# ============================================================
 #  MAIN
 # ============================================================
 main() {
@@ -525,6 +547,7 @@ main() {
   clone_config
 
   install_neovim
+  link_files
   install_node
   install_yarn
   install_simple uv uv install_uv_binary

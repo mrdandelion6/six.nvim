@@ -24,7 +24,7 @@ resume and continue only look at the cwd's chats. for another folder (or a marke
 - `$NVIM` (nvim's server address) and `$CLAUDE_NVIM_BUF` (its own terminal buffer) are set in its environment
 - the skill shows it how to run lua in this nvim with [nvim-lua](../../claude/skills/nvim/scripts/nvim-lua) (list buffers and windows , edit buffers with unsaved changes , run commands , show its chat in a window) and the rules: don't take your focus , nothing that waits for input
 
-on startup the skill folder is linked into `~/.claude/skills/nvim` (or `$CLAUDE_CONFIG_DIR/skills/nvim`) , unless something is already there. then it warns instead , see [suppress_link_warnings](local_settings.md#suppress_link_warnings). the `~/.claude` repo gitignores the link , so the skill is only tracked here.
+on startup both skill folders are linked into `~/.claude/skills/` (or `$CLAUDE_CONFIG_DIR/skills/`) by [claude/link.lua](../../claude/link.lua) , which the bootstrap scripts run too (or by hand: `nvim -l ~/.config/nvim/claude/link.lua`). if something is already there , or `~/.claude` doesn't exist yet , it warns instead , see [suppress_link_warnings](local_settings.md#suppress_link_warnings). the `~/.claude` repo gitignores the link , so the skill is only tracked here.
 
 ## claude started by hand in a `:terminal`
 

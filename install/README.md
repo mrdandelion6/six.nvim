@@ -12,6 +12,8 @@ on **windows** use `install\bootstrap.ps1` from powershell instead , see the [wi
 
 supports **Arch**, **Ubuntu/Debian**, and **Rocky/RHEL**. works with and without sudo. safe to run again to update , it never modifies or removes something that's already installed. at the end it prints a **notes** section with anything you should look at (outdated tools , leftover copies you can remove , PATH problems).
 
+once nvim is installed it also links the shell hooks and claude skills from the config into place (`shell/link.lua` and `claude/link.lua` , the same links nvim makes on startup). you can run those by hand any time: `nvim -l ~/.config/nvim/shell/link.lua`.
+
 ---
 
 ## modes

@@ -2,12 +2,22 @@
 -- files and folders from this repo that other programs read from their own
 -- folders (ex. the nvim skill in ~/.claude/skills). they're linked there on
 -- startup , so they're tracked in this repo only (the other repos gitignore
--- them). something already in a link's place is never replaced: you get a
--- warning instead , and :SuppressLinkWarning <group>/<id> hides it for good.
+-- them). each folder lists its own links in <folder>/link.lua (shell/ , claude/) ,
+-- which also runs by hand or from install/bootstrap: nvim -l shell/link.lua.
+-- something already in a link's place is never replaced , and a link whose
+-- program isn't set up (ex. no ~/.config/fish) isn't made. you get a warning
+-- instead , and :SuppressLinkWarning <group>/<id> hides it for good.
 -- suppressions are saved in .localsettings.json:
 --   "suppress_link_warnings": { "claude": ["skills/nvim"] }
 -- a group's list can hold "*" to hide all of that group's warnings
 local M = {}
+
+-- true when run from a <folder>/link.lua script (nvim -l) instead of on startup:
+-- warnings and what got linked are printed instead of shown in nvim
+M.script = false
+
+-- the folders with a link.lua , in the order they're linked
+local folders = { 'shell', 'claude' }
 
 local warned = {} -- 'group/id' of every warning shown , for completion
 
@@ -37,41 +47,72 @@ local function same_content(a, b)
   return data ~= nil and data == read(b)
 end
 
+local function pretty(path)
+  return vim.fn.fnamemodify(path, ':~')
+end
+
+-- a warning: shown in nvim on startup , printed to stderr from a script
+local function warn(msg)
+  if M.script then
+    io.stderr:write('[warn] ' .. msg:gsub('\n', ' ') .. '\n')
+  else
+    vim.schedule(function()
+      vim.notify(msg, vim.log.levels.WARN)
+    end)
+  end
+end
+
+-- what got linked , printed only from a script (startup stays quiet)
+local function report(msg)
+  if M.script then
+    io.stdout:write(msg .. '\n')
+  end
+end
+
+-- a warning for this link that :SuppressLinkWarning can hide
+local function skip_warning(opts, why)
+  if suppressed(opts.group, opts.id) then
+    return
+  end
+  local key = opts.group .. '/' .. opts.id
+  warned[key] = true
+  warn(
+    string.format(
+      'Not linking %s , %s.\nTo hide this warning: :SuppressLinkWarning %s',
+      pretty(opts.dest),
+      why,
+      key
+    )
+  )
+end
+
 -- link opts.dest to opts.src (a file or folder in this repo). opts.group and
--- opts.id name the link for suppressing its warning (ex. 'claude' , 'skills/nvim')
+-- opts.id name the link for suppressing its warning (ex. 'claude' , 'skills/nvim').
+-- opts.needs: a folder that has to exist first (where the program keeps its
+-- config , ex. ~/.config/fish). without it the link is skipped with a warning
 function M.link(opts)
   local src, dest = opts.src, opts.dest
   if not vim.uv.fs_stat(src) then
+    return
+  end
+  if opts.needs and not vim.uv.fs_stat(opts.needs) then
+    skip_warning(opts, pretty(opts.needs) .. " doesn't exist")
     return
   end
   local here = vim.uv.fs_lstat(dest)
   if here then
     local real = vim.uv.fs_realpath(dest)
     if real and real == vim.uv.fs_realpath(src) then
+      report('ok      ' .. pretty(dest))
       return -- already linked to us
     end
     if here.type == 'file' and same_content(src, dest) then
+      report('ok      ' .. pretty(dest) .. ' (a copy)')
       return -- our copy (see below)
     end
-    if suppressed(opts.group, opts.id) then
-      return
-    end
-    local key = opts.group .. '/' .. opts.id
-    warned[key] = true
     local what = here.type == 'link' and ('a link to ' .. (vim.uv.fs_readlink(dest) or '?'))
       or ('a ' .. here.type)
-    vim.schedule(function()
-      vim.notify(
-        string.format(
-          'Not linking %s , %s is already there (it would link to %s).\nTo hide this warning: :SuppressLinkWarning %s',
-          vim.fn.fnamemodify(dest, ':~'),
-          what,
-          vim.fn.fnamemodify(src, ':~'),
-          key
-        ),
-        vim.log.levels.WARN
-      )
-    end)
+    skip_warning(opts, what .. ' is already there (it would link to ' .. pretty(src) .. ')')
     return
   end
   vim.fn.mkdir(vim.fs.dirname(dest), 'p')
@@ -80,13 +121,15 @@ function M.link(opts)
   local ok, err = vim.uv.fs_symlink(src, dest, { dir = is_dir, junction = is_dir })
   -- a file link can need admin rights on windows , copy it there instead. a copy
   -- that still matches counts as ours , one that's out of date gets the warning
+  local how = 'linked  '
   if not ok and not is_dir then
     ok, err = vim.uv.fs_copyfile(src, dest)
+    how = 'copied  '
   end
   if not ok then
-    vim.schedule(function()
-      vim.notify('Could not link ' .. dest .. ': ' .. tostring(err), vim.log.levels.WARN)
-    end)
+    warn('Could not link ' .. dest .. ': ' .. tostring(err))
+  else
+    report(how .. pretty(dest) .. ' -> ' .. pretty(src))
   end
 end
 
@@ -158,53 +201,51 @@ function M.suppress(key)
   vim.notify('Link warning hidden: ' .. key)
 end
 
--- everything this repo links somewhere else. called once on startup
-function M.setup()
-  local config = vim.fn.stdpath 'config'
+-- the paths a <folder>/link.lua builds its links from. `root` is this repo
+function M.env(root)
   local home = vim.fn.expand '~'
   local xdg = vim.env.XDG_CONFIG_HOME
   if xdg == nil or xdg == '' then
     xdg = vim.fs.joinpath(home, '.config')
   end
-  local function repo(...)
-    return vim.fs.joinpath(config, ...)
+  return {
+    home = home,
+    xdg = xdg,
+    repo = function(...)
+      return vim.fs.joinpath(root, ...)
+    end,
+  }
+end
+
+-- make every link `list(env)` returns (a <folder>/link.lua's function)
+function M.link_all(root, list)
+  for _, opts in ipairs(list(M.env(root))) do
+    M.link(opts)
   end
+end
 
-  -- SHELL: the hooks that tell nvim a terminal's directory (see shell/)
-  M.link {
-    group = 'shell',
-    id = 'bin/notify_nvim',
-    src = repo('shell', 'bin', 'notify_nvim'),
-    dest = vim.fs.joinpath(home, '.local', 'bin', 'notify_nvim'),
-  }
-  M.link {
-    group = 'shell',
-    id = 'nvim.bash',
-    src = repo('shell', 'nvim.bash'),
-    dest = vim.fs.joinpath(xdg, 'shell', 'nvim.bash'),
-  }
-  M.link {
-    group = 'shell',
-    id = 'nvim.fish',
-    src = repo('shell', 'nvim.fish'),
-    dest = vim.fs.joinpath(xdg, 'fish', 'conf.d', 'nvim.fish'),
-  }
+-- a <folder>/link.lua run as a script (nvim -l). nvim -l doesn't load the config ,
+-- so the suppressions are read from .localsettings.json here
+function M.run(root, list)
+  M.script = true
+  local ok, data = pcall(vim.json.decode, read(vim.fs.joinpath(root, '.localsettings.json')) or '')
+  if ok and type(data) == 'table' then
+    vim.g.local_settings = data
+  end
+  M.link_all(root, list)
+end
 
-  -- CLAUDE: only with claude code installed (core/claude.lua)
-  local claude = require 'core.claude'
-  if claude.available() then
-    M.link {
-      group = 'claude',
-      id = 'skills/nvim',
-      src = repo('claude', 'skills', 'nvim'),
-      dest = vim.fs.joinpath(claude.dir(), 'skills', 'nvim'),
-    }
-    M.link {
-      group = 'claude',
-      id = 'bin/nvim_claude',
-      src = repo('shell', 'bin', 'nvim_claude'),
-      dest = vim.fs.joinpath(home, '.local', 'bin', 'nvim_claude'),
-    }
+-- everything this repo links somewhere else , from each folder's link.lua.
+-- called once on startup
+function M.setup()
+  local root = vim.fn.stdpath 'config'
+  for _, folder in ipairs(folders) do
+    local file = vim.fs.joinpath(root, folder, 'link.lua')
+    local chunk = loadfile(file)
+    if chunk then
+      -- 'as_module' tells the file it's loaded from here , not run as a script
+      M.link_all(root, chunk 'as_module')
+    end
   end
 end
 
