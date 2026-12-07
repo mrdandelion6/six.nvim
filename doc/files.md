@@ -54,7 +54,7 @@ every file returns a [lazy.nvim spec](https://lazy.folke.io/spec) , and `init.lu
 | `editor/`           | editing helpers: commenting , multicursor , todo comments ...      |
 | `language_support/` | lsp , treesitter , completion , formatting (conform) , latex , csv |
 | `nav/`              | finding and moving around files: fzf-lua and oil                   |
-| `ui/`               | colorscheme , status line , which-key , notifications              |
+| `ui/`               | colorscheme , status line , which-key , notifications , file icons |
 | `workflow/`         | git , debugging (dap) , sessions                                   |
 | `notebooks/`        | molten , quarto and image rendering. only loaded on linux          |
 | `integrations/`     | outside services , like discord presence                           |
