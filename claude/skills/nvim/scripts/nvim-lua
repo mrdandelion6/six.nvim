@@ -8,8 +8,9 @@
 #   EOF
 #
 # the code can use `claude_buf`: the terminal buffer of the claude code
-# instance running this ($CLAUDE_NVIM_BUF , or the terminal whose shell is one
-# of this process's parents). nil if neither is found.
+# instance running this ($CLAUDE_NVIM_BUF , the terminal the nvim_claude wrapper
+# sent $CLAUDE_NVIM_TOKEN to , or the terminal whose shell is one of this
+# process's parents). nil if none is found.
 # exit codes: 0 ok , 1 the lua raised an error , 2 not inside nvim / no reply
 set -u
 
@@ -35,6 +36,8 @@ done
 
 env_buf="${CLAUDE_NVIM_BUF:-}"
 case "$env_buf" in '' | *[!0-9]*) env_buf=nil ;; esac
+token="${CLAUDE_NVIM_TOKEN:-}"
+case "$token" in '' | *[!0-9-]*) token=nil ;; *) token="'$token'" ;; esac
 
 tmp="$(mktemp "${TMPDIR:-/tmp}/nvim-lua.XXXXXX")" || exit 2
 trap 'rm -f "$tmp"' EXIT
@@ -46,6 +49,9 @@ command -v cygpath >/dev/null 2>&1 && tmp_nvim="$(cygpath -m "$tmp")"
 # in errors match the code as written
 prelude="local claude_buf = (function() local env_buf = $env_buf"
 prelude+=" if env_buf and vim.api.nvim_buf_is_valid(env_buf) then return env_buf end"
+prelude+=" local token = $token"
+prelude+=" if token then for _, b in ipairs(vim.api.nvim_list_bufs()) do"
+prelude+=" if vim.b[b].claude_token == token then return b end end end"
 prelude+=" for _, pid in ipairs { ${pids[*]/%/,} } do"
 prelude+=" for _, b in ipairs(vim.api.nvim_list_bufs()) do"
 prelude+=" if vim.bo[b].buftype == 'terminal' and vim.b[b].terminal_job_pid == pid then"

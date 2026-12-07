@@ -208,6 +208,10 @@ function M.setup()
       end
       if msg == 'exit' then
         vim.b[ev.buf].claude_cwd = nil
+        vim.b[ev.buf].claude_token = nil
+      elseif msg:match '^token;' then
+        -- $CLAUDE_NVIM_TOKEN of the claude in this buffer , for nvim-lua
+        vim.b[ev.buf].claude_token = msg:match '^token;(.*)$'
       elseif msg:match '^start;' then
         vim.b[ev.buf].claude_cwd = msg:match '^start;(.*)$'
       end

@@ -35,6 +35,12 @@ if [ -f "$prompt_file" ] && [[ " $* " != *" --append-system-prompt "* ]]; then
     extra=(--append-system-prompt "$(cat "$prompt_file")")
 fi
 
+# a token only this claude has , so the nvim skill's nvim-lua can find claude's
+# terminal buffer: core/claude.lua keeps it on the buffer that got the OSC. on
+# windows the process parents (what nvim-lua looks at otherwise) don't lead back
+# to the terminal's shell
+export CLAUDE_NVIM_TOKEN="$$-$RANDOM$RANDOM"
+printf '\033]51;claude:token;%s\007' "$CLAUDE_NVIM_TOKEN"
 printf '\033]51;claude:start;%s\007' "$PWD"
 # a ctrl-c claude gets reaches this script too. catch it , so the script waits for
 # claude and still sends claude:exit. (a handler , not an ignore: ignoring would be
