@@ -79,9 +79,23 @@ restart. Do it after the change is tested, every time it's possible (user, 2026-
      something leaves one, and the script presses those itself. It checks the mode first and
      only presses when it really is a prompt (user, 2026-12-07).
    - It prints what the reload printed and exits 1 if the reload raised an error.
-3. **Check it took**: ex. the new keymap is there (`maparg`), the new function returns what
-   it should. lazy's own "Config Change Detected" only re-reads specs and doesn't run
-   `config` again, so don't count on it.
+3. **Check it took, where the user sees it**: ex. the new keymap is there (`maparg`), the new
+   function returns what it should. lazy's own "Config Change Detected" only re-reads specs
+   and doesn't run `config` again, so don't count on it.
+   - Check the code that puts it on screen, not only the module you changed. Other plugins
+     often keep their own copy or cache. Ex. a devicons override: `devicons.get_icon` had the
+     new icon, but fzf-lua kept its own icon table from startup and oil only fetches icons
+     when it redraws, so the user saw nothing (user, 2026-12-07). Find every consumer
+     (`rg` the plugin dirs in `~/.local/share/nvim/lazy`) and query each one the way it
+     looks the thing up.
+   - Refresh or rebuild those caches live when you can, through the plugin's own load or
+     refresh function, and check that the result isn't empty for other inputs too.
+   - Anything already drawn (open oil / picker buffers, the statusline) keeps the old
+     look until it redraws. Redraw it if you can do that without taking focus. If you can't,
+     tell the user exactly what to do (ex. `:e` in the oil buffer).
+   - Only say it's live once every place the user would look shows it. If you couldn't
+     check one, say which one and that you didn't check it. Don't call the whole change
+     live.
 
 Never run `:Lazy reload` or anything else that can print through `nvim-lua` directly. It
 leaves nvim stuck on a prompt and the rpc call hangs. If nvim stops answering, run
@@ -91,7 +105,9 @@ leaves nvim stuck on a prompt and the rpc call hangs. If nvim stops answering, r
 
 End every config change's final message with one short line on its own: either that
 it's already live in their running nvim, or that they need to restart nvim (and why). Not
-buried in a paragraph (user, 2026-12-07).
+buried in a paragraph (user, 2026-12-07). "Live" means you checked it in every place the
+user will see it (step 3), not only that the reload worked. If something still needs the
+user to redraw or reopen it, say that in the same line.
 
 ### When it can't be applied live
 
