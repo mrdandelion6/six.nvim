@@ -87,7 +87,7 @@ the bootstrap scripts that install nvim and everything it needs , plus optional 
 
 ## shell/
 
-shell pieces for terminals inside nvim. outside nvim they do nothing. [link.lua](../shell/link.lua) lists where each one goes , and [links.lua](../lua/core/links.lua) links them into place on startup. the bootstrap scripts run it too , and so can you: `nvim -l ~/.config/nvim/shell/link.lua`. a shell that isn't set up (no `~/.config/fish` , no `~/.config/shell`) is skipped with a warning. `claude/link.lua` does the same for the claude skills and `bin/nvim_claude`.
+shell pieces for terminals inside nvim. outside nvim they do nothing. [link.lua](../shell/link.lua) lists where each one goes , and [links.lua](../lua/core/links.lua) links them into place on startup. the bootstrap scripts run it too , and so can you: `nvim -l ~/.config/nvim/shell/link.lua`. without fish installed the fish hook is left out. a shell that isn't set up (no `~/.config/fish` , no `~/.config/shell`) is skipped with a warning. `claude/link.lua` does the same for the claude skills and `bin/nvim_claude`.
 
 | file              | linked to                         | what it's for                                                                                                                                                                     |
 | ----------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
