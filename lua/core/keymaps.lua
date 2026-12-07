@@ -312,6 +312,19 @@ vim.keymap.set(
 -- leader <Esc> if you also use vim inside terminal itself (set -o vi)
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
 
+-- windows only: a single <Esc> (after timeoutlen , like before) is written to
+-- the job as a raw \27. left to nvim , it's encoded as the kitty keyboard
+-- protocol's \27[27u once the program asks for that (claude code does) , and
+-- the windows pty (conpty) drops that sequence , so the program never sees it
+if vim.fn.has 'win32' == 1 then
+  vim.keymap.set('t', '<Esc>', function()
+    local job = vim.b.terminal_job_id
+    if job then
+      vim.api.nvim_chan_send(job, '\27')
+    end
+  end, { desc = 'Send <Esc> to the terminal job (conpty drops \\27[27u)' })
+end
+
 start_layout()
 set_message_maps()
 disable_yanks()
