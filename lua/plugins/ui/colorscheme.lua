@@ -116,6 +116,14 @@ return {
       }
       -- catppuccin-mocha , or catppuccin-latte when nvim starts in light mode
       vim.cmd.colorscheme(theme.colorscheme())
+
+      -- dark mode with a see-through wezterm (ctrl+shift+b): the line numbers are too
+      -- dark to read against what shows through , so they get lighter
+      theme.on_change(function(_, mode)
+        if mode == 'dark' and theme.transparent then
+          vim.api.nvim_set_hl(0, 'LineNr', { fg = '#9399b2' })
+        end
+      end)
     end,
   },
   {

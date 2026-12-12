@@ -185,6 +185,11 @@ return {
       local function triangle(glyph)
         return theme.transparent and '' or glyph
       end
+      -- dark mode with a see-through wezterm: the winbar's dark file name and dimmed
+      -- [bufnr] are hard to read against what shows through , so they get lighter
+      local dark_see_through = mode == 'dark' and theme.transparent
+      file_name_winbar.color = { fg = dark_see_through and '#b8c0cc' or '#364140', bg = 'NONE' }
+      local inactive_bufnr = dark_see_through and '#c0667e' or '#80394b'
       local diff = mode == 'light'
           and { added = '#4e8a1e', modified = '#1f6fbf', removed = '#d43a39' }
         or { added = '#98be65', modified = '#51afef', removed = '#ff6c6b' }
@@ -329,7 +334,7 @@ return {
           },
         },
         winbar = winbar_config { fg = colors.vibrant_red, bg = 'NONE', gui = 'bold' },
-        inactive_winbar = winbar_config { fg = '#80394b', bg = 'NONE', gui = 'bold' },
+        inactive_winbar = winbar_config { fg = inactive_bufnr, bg = 'NONE', gui = 'bold' },
       }
     end)
     vim.opt.termguicolors = true
