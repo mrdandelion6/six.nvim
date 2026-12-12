@@ -367,8 +367,8 @@ return {
         ['fg'] = { 'fg', 'TelescopeNormal' },
         ['bg'] = { 'bg', 'TelescopeNormal' },
         ['hl'] = { 'fg', 'TelescopeMatching' },
-        ['fg+'] = { 'fg', 'TelescopeSelection' },
-        ['bg+'] = { 'bg', 'TelescopeSelection' },
+        ['fg+'] = { 'fg', 'FzfLuaSelected' },
+        ['bg+'] = { 'bg', 'FzfLuaSelected' },
         ['hl+'] = { 'fg', 'TelescopeMatching' },
         ['info'] = { 'fg', 'TelescopeMultiSelection' },
         ['border'] = { 'fg', 'FzfLuaBorder' },
@@ -439,11 +439,16 @@ return {
     }
 
     -- set again after a light / dark switch (core/theme/switch.lua) , which clears them
-    theme.on_change(function(colors)
+    theme.on_change(function(colors, mode)
       vim.api.nvim_set_hl(0, 'FzfLuaBorder', { fg = colors.lighter_pink })
       vim.api.nvim_set_hl(0, 'FzfLuaPreviewBorder', { fg = colors.lighter_pink })
       vim.api.nvim_set_hl(0, 'FzfLuaTitle', { fg = colors.lighter_pink })
       vim.api.nvim_set_hl(0, 'FpZoxideArrow', { fg = '#ff5555', bold = true })
+      -- the line the picker is on (fzf's fg+ / bg+). LIGHT MODE: black on light gray ,
+      -- fzf's own dark gray is too dark on white. dark mode leaves it empty , so fzf
+      -- keeps its default there
+      local selected = mode == 'light' and { fg = '#000000', bg = '#d5d8e0' } or {}
+      vim.api.nvim_set_hl(0, 'FzfLuaSelected', selected)
     end)
 
     --[[
