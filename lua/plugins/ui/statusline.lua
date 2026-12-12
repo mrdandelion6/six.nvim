@@ -143,7 +143,7 @@ return {
     local file_name_winbar = vim.deepcopy(file_name)
     file_name_winbar.color = { fg = '#364140', bg = 'NONE' }
 
-    local colors = require 'core.colors'
+    local theme = require 'core.theme.switch'
 
     -- [bufnr] before the name in each winbar , for :b / :bd and the <leader>ft /
     -- <leader>fc pickers. bold red in the current window , dimmed in the others
@@ -171,148 +171,161 @@ return {
       }
     end
 
-    require('lualine').setup {
-      options = {
-        component_separators = '',
-        section_separators = '',
-        globalstatus = true, -- this allows the bar to split in the middle
-        theme = {
-          normal = {
-            a = { fg = '#000000', bg = colors.pink }, -- pink for normal
-            b = default_b,
-            c = { fg = '#ffffff', bg = 'NONE' },
-            y = { fg = colors.pink, bg = 'NONE' },
-          },
-          insert = {
-            a = { fg = '#000000', bg = colors.teal }, -- teal for insert
-            b = default_b,
-            c = { fg = '#ffffff', bg = 'NONE' },
-            y = { fg = colors.teal, bg = 'NONE' },
-          },
-          visual = {
-            a = { fg = '#000000', bg = colors.lighter_blue }, -- light blue for visual
-            b = default_b,
-            c = { fg = '#ffffff', bg = 'NONE' },
-            y = { fg = colors.lighter_blue, bg = 'NONE' },
-          },
-          replace = {
-            a = { fg = '#000000', bg = colors.light_red }, -- light red for replace
-            b = default_b,
-            c = { fg = '#ffffff', bg = 'NONE' },
-            y = { fg = red, bg = 'NONE' },
-          },
-          terminal = {
-            a = { fg = '#000000', bg = colors.light_orange }, -- light orange for terminal
-            b = default_b,
-            c = { fg = '#ffffff', bg = 'NONE' },
-            y = { fg = colors.light_orange, bg = 'NONE' },
-          },
-        },
-      },
-      sections = {
-        lualine_a = {
-          {
-            'mode',
-            fmt = function(str)
-              return str:sub(1, 1) -- show only first letter of mode
-            end,
-            padding = { left = 1, right = 1 },
-            separator = {
-              right = (function()
-                local root = vim.g.git_root
-                local sep = (root == '') and '' or ''
-                return sep
-              end)(),
+    -- the whole setup runs again after a light / dark switch (core/theme/switch.lua) ,
+    -- since the theme table below is built from the palette
+    theme.on_change(function(colors, mode)
+      -- LIGHT MODE: black text on the white background , and white text on the
+      -- darker mode colors. dark mode keeps white text and black on the mode colors
+      local text = mode == 'light' and '#000000' or '#ffffff'
+      local on_mode = mode == 'light' and '#ffffff' or '#000000'
+      local mem_low = mode == 'light' and colors.grey or default_b.bg
+      local diff = mode == 'light'
+          and { added = '#4e8a1e', modified = '#1f6fbf', removed = '#d43a39' }
+        or { added = '#98be65', modified = '#51afef', removed = '#ff6c6b' }
+
+      require('lualine').setup {
+        options = {
+          component_separators = '',
+          section_separators = '',
+          globalstatus = true, -- this allows the bar to split in the middle
+          theme = {
+            normal = {
+              a = { fg = on_mode, bg = colors.pink }, -- pink for normal
+              b = default_b,
+              c = { fg = text, bg = 'NONE' },
+              y = { fg = colors.pink, bg = 'NONE' },
+            },
+            insert = {
+              a = { fg = on_mode, bg = colors.teal }, -- teal for insert
+              b = default_b,
+              c = { fg = text, bg = 'NONE' },
+              y = { fg = colors.teal, bg = 'NONE' },
+            },
+            visual = {
+              a = { fg = on_mode, bg = colors.lighter_blue }, -- light blue for visual
+              b = default_b,
+              c = { fg = text, bg = 'NONE' },
+              y = { fg = colors.lighter_blue, bg = 'NONE' },
+            },
+            replace = {
+              a = { fg = on_mode, bg = colors.light_red }, -- light red for replace
+              b = default_b,
+              c = { fg = text, bg = 'NONE' },
+              y = { fg = red, bg = 'NONE' },
+            },
+            terminal = {
+              a = { fg = on_mode, bg = colors.light_orange }, -- light orange for terminal
+              b = default_b,
+              c = { fg = text, bg = 'NONE' },
+              y = { fg = colors.light_orange, bg = 'NONE' },
             },
           },
         },
-
-        lualine_b = {
-          {
-            separator = { right = '' },
-            padding = { left = 1, right = 1 },
-            function()
-              return vim.g.git_root or ''
-            end,
-            -- shown for any buffer in a repo (files, terminals, fugitive, ...),
-            -- same as the branch on the right. see get_git_root in core/utils.lua
-            cond = function()
-              return (vim.g.git_root or '') ~= ''
-            end,
-          },
-        },
-
-        -- uncomment this to display file name of current buffer at bottom. i
-        -- don't have this to avoid clutter.. the file names are shown at the
-        -- winbar at the top.
-        lualine_c = {
-          -- file_name,
-          {
-            -- memory used by nvim + child processes, right after the repo title
-            utils.mem_usage,
-            -- color by usage: light gray < 1.5G < yellow < 2G < orange < 2.5G < red < 3G < strong red
-            color = function()
-              local gb = (utils.mem_usage_kb() or 0) / 1024 / 1024
-              local fg = gb < 1.5 and default_b.bg -- same light gray as the repo title
-                or gb < 2 and colors.yellow
-                or gb < 2.5 and colors.light_orange
-                or gb < 3 and colors.light_red
-                or colors.danger_red
-              return { fg = fg, bg = 'NONE' }
-            end,
-            padding = { left = 1, right = 1 },
-            cond = function()
-              return utils.mem_usage() ~= ''
-            end,
-          },
-        },
-
-        lualine_x = {},
-        lualine_y = {
-          {
-            'diff',
-            symbols = { added = ' ', modified = ' ', removed = ' ' },
-            diff_color = {
-              added = { fg = '#98be65' }, -- green
-              modified = { fg = '#51afef' }, -- blue
-              removed = { fg = '#ff6c6b' }, -- red
+        sections = {
+          lualine_a = {
+            {
+              'mode',
+              fmt = function(str)
+                return str:sub(1, 1) -- show only first letter of mode
+              end,
+              padding = { left = 1, right = 1 },
+              separator = {
+                right = (function()
+                  local root = vim.g.git_root
+                  local sep = (root == '') and '' or ''
+                  return sep
+                end)(),
+              },
             },
-            cond = function()
-              return vim.b.gitsigns_status_dict ~= nil
-            end,
           },
-          {
-            'branch',
-            icon = '',
+
+          lualine_b = {
+            {
+              separator = { right = '' },
+              padding = { left = 1, right = 1 },
+              function()
+                return vim.g.git_root or ''
+              end,
+              -- shown for any buffer in a repo (files, terminals, fugitive, ...),
+              -- same as the branch on the right. see get_git_root in core/utils.lua
+              cond = function()
+                return (vim.g.git_root or '') ~= ''
+              end,
+            },
+          },
+
+          -- uncomment this to display file name of current buffer at bottom. i
+          -- don't have this to avoid clutter.. the file names are shown at the
+          -- winbar at the top.
+          lualine_c = {
+            -- file_name,
+            {
+              -- memory used by nvim + child processes, right after the repo title
+              utils.mem_usage,
+              -- color by usage: light gray < 1.5G < yellow < 2G < orange < 2.5G < red < 3G < strong red
+              color = function()
+                local gb = (utils.mem_usage_kb() or 0) / 1024 / 1024
+                local fg = gb < 1.5 and mem_low -- same light gray as the repo title
+                  or gb < 2 and colors.yellow
+                  or gb < 2.5 and colors.light_orange
+                  or gb < 3 and colors.light_red
+                  or colors.danger_red
+                return { fg = fg, bg = 'NONE' }
+              end,
+              padding = { left = 1, right = 1 },
+              cond = function()
+                return utils.mem_usage() ~= ''
+              end,
+            },
+          },
+
+          lualine_x = {},
+          lualine_y = {
+            {
+              'diff',
+              symbols = { added = ' ', modified = ' ', removed = ' ' },
+              diff_color = {
+                added = { fg = diff.added }, -- green
+                modified = { fg = diff.modified }, -- blue
+                removed = { fg = diff.removed }, -- red
+              },
+              cond = function()
+                return vim.b.gitsigns_status_dict ~= nil
+              end,
+            },
+            {
+              'branch',
+              icon = '',
+            },
+          },
+          lualine_z = {
+            {
+              separator = { left = '' },
+              'location', -- show line/column numbers
+              padding = { left = 1, right = 1 },
+            },
           },
         },
-        lualine_z = {
-          {
-            separator = { left = '' },
-            'location', -- show line/column numbers
-            padding = { left = 1, right = 1 },
+        inactive_sections = {
+          lualine_c = {
+            {
+              'filename',
+              path = 1,
+              file_status = true,
+              fmt = function(name) -- for terminal, display path of termrinal
+                if vim.bo.buftype == 'terminal' then
+                  return terminal_label(vim.api.nvim_get_current_buf(), name)
+                end
+                return name
+              end,
+              padding = { left = 1, right = 1 },
+            },
           },
         },
-      },
-      inactive_sections = {
-        lualine_c = {
-          {
-            'filename',
-            path = 1,
-            file_status = true,
-            fmt = function(name) -- for terminal, display path of termrinal
-              if vim.bo.buftype == 'terminal' then
-                return terminal_label(vim.api.nvim_get_current_buf(), name)
-              end
-              return name
-            end,
-            padding = { left = 1, right = 1 },
-          },
-        },
-      },
-      winbar = winbar_config { fg = colors.vibrant_red, bg = 'NONE', gui = 'bold' },
-      inactive_winbar = winbar_config { fg = '#80394b', bg = 'NONE', gui = 'bold' },
-    }
+        winbar = winbar_config { fg = colors.vibrant_red, bg = 'NONE', gui = 'bold' },
+        inactive_winbar = winbar_config { fg = '#80394b', bg = 'NONE', gui = 'bold' },
+      }
+    end)
     vim.opt.termguicolors = true
   end,
 }

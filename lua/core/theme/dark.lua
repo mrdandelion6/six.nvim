@@ -1,3 +1,4 @@
+-- DARK MODE palette (the original look). light.lua has the same keys. see switch.lua
 return {
   white = '#d5dae1',
   grey = '#c4bdd2',

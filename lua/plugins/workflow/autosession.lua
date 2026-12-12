@@ -90,7 +90,7 @@ return { -- for persisting neovim sessions.
       vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
       local ns = vim.api.nvim_create_namespace 'SessionDeleteAll'
       -- "Delete" in red and bold
-      local danger = require('core.colors').danger_red
+      local danger = require('core.theme.switch').colors().danger_red
       vim.api.nvim_set_hl(0, 'SessionDeleteWord', { fg = danger, bold = true })
       local delete_col = lines[2]:find 'Delete' - 1
       vim.api.nvim_buf_set_extmark(buf, ns, 1, delete_col, {

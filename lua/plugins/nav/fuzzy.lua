@@ -6,7 +6,7 @@ return {
     local fzf = require 'fzf-lua'
     local utils = require 'fzf-lua.utils'
     local actions = require 'fzf-lua.actions'
-    local colors = require 'core.colors'
+    local theme = require 'core.theme.switch'
 
     local function hl_validate(hl)
       return not utils.is_hl_cleared(hl) and hl or nil
@@ -438,10 +438,13 @@ return {
       },
     }
 
-    vim.api.nvim_set_hl(0, 'FzfLuaBorder', { fg = colors.lighter_pink })
-    vim.api.nvim_set_hl(0, 'FzfLuaPreviewBorder', { fg = colors.lighter_pink })
-    vim.api.nvim_set_hl(0, 'FzfLuaTitle', { fg = colors.lighter_pink })
-    vim.api.nvim_set_hl(0, 'FpZoxideArrow', { fg = '#ff5555', bold = true })
+    -- set again after a light / dark switch (core/theme/switch.lua) , which clears them
+    theme.on_change(function(colors)
+      vim.api.nvim_set_hl(0, 'FzfLuaBorder', { fg = colors.lighter_pink })
+      vim.api.nvim_set_hl(0, 'FzfLuaPreviewBorder', { fg = colors.lighter_pink })
+      vim.api.nvim_set_hl(0, 'FzfLuaTitle', { fg = colors.lighter_pink })
+      vim.api.nvim_set_hl(0, 'FpZoxideArrow', { fg = '#ff5555', bold = true })
+    end)
 
     --[[
     **************************************************************************
@@ -1200,7 +1203,9 @@ return {
     local fz_ns = vim.api.nvim_create_namespace 'fzf_zoxide_right'
     local open_zoxide -- forward declared , the fe action chains into it
 
-    vim.api.nvim_set_hl(0, 'FzZoxideNoMatch', { fg = colors.danger_red, bold = true })
+    theme.on_change(function(colors)
+      vim.api.nvim_set_hl(0, 'FzZoxideNoMatch', { fg = colors.danger_red, bold = true })
+    end)
 
     vim.api.nvim_create_autocmd('VimLeavePre', {
       group = vim.api.nvim_create_augroup('FzZoxideFdExit', { clear = true }),

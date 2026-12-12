@@ -158,8 +158,12 @@ return {
     }
 
     -- change breakpoint icons
-    vim.api.nvim_set_hl(0, 'DapBreak', { fg = '#e51400' })
-    vim.api.nvim_set_hl(0, 'DapStop', { fg = '#ffcc00' })
+    -- set again after a light / dark switch (core/theme/switch.lua) , which clears them.
+    -- LIGHT MODE: a darker yellow , #ffcc00 doesn't show on white
+    require('core.theme.switch').on_change(function(_, mode)
+      vim.api.nvim_set_hl(0, 'DapBreak', { fg = '#e51400' })
+      vim.api.nvim_set_hl(0, 'DapStop', { fg = mode == 'light' and '#b08800' or '#ffcc00' })
+    end)
     local breakpoint_icons = vim.g.have_nerd_font
         and {
           Breakpoint = '',

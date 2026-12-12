@@ -49,6 +49,7 @@ require('core.lazy').boostrap()
 
 local platform = require 'core.platform'
 require 'core.options'
+require('core.theme.switch').setup()
 require 'core.clipboard'
 require 'core.local_settings'
 require 'core.keymaps'

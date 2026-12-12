@@ -5,8 +5,9 @@ return {
   config = function()
     local platform = require 'core.platform'
     -- border color
-    local colors = require 'core.colors'
-    vim.api.nvim_set_hl(0, 'FidgetBorder', { fg = colors.lighter_pink, bg = 'NONE' })
+    require('core.theme.switch').on_change(function(colors)
+      vim.api.nvim_set_hl(0, 'FidgetBorder', { fg = colors.lighter_pink, bg = 'NONE' })
+    end)
 
     local fidget_opts = {
       notification = {
