@@ -179,6 +179,12 @@ return {
       local text = mode == 'light' and '#000000' or '#ffffff'
       local on_mode = mode == 'light' and '#ffffff' or '#000000'
       local mem_low = mode == 'light' and colors.grey or default_b.bg
+      -- the triangles between the blocks are text , which stays solid in a
+      -- see-through wezterm (ctrl+shift+b) while the blocks fade , so they're left
+      -- out then
+      local function triangle(glyph)
+        return theme.transparent and '' or glyph
+      end
       local diff = mode == 'light'
           and { added = '#4e8a1e', modified = '#1f6fbf', removed = '#d43a39' }
         or { added = '#98be65', modified = '#51afef', removed = '#ff6c6b' }
@@ -233,7 +239,7 @@ return {
                 right = (function()
                   local root = vim.g.git_root
                   local sep = (root == '') and '' or ''
-                  return sep
+                  return triangle(sep)
                 end)(),
               },
             },
@@ -241,7 +247,7 @@ return {
 
           lualine_b = {
             {
-              separator = { right = '' },
+              separator = { right = triangle '' },
               padding = { left = 1, right = 1 },
               function()
                 return vim.g.git_root or ''
@@ -300,7 +306,7 @@ return {
           },
           lualine_z = {
             {
-              separator = { left = '' },
+              separator = { left = triangle '' },
               'location', -- show line/column numbers
               padding = { left = 1, right = 1 },
             },

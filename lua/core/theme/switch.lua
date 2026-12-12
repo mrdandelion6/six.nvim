@@ -66,6 +66,17 @@ function M.toggle()
   M.set(M.is_light() and 'dark' or 'light')
 end
 
+-- whether the terminal background is see-through. wezterm's ctrl+shift+b sets it , for
+-- hooks that draw differently then (ex. the statusline drops its triangles)
+M.transparent = false
+
+function M.set_transparent(on)
+  M.transparent = on and true or false
+  -- load the colorscheme again , so the hooks start from catppuccin's own colors
+  -- (ex. the line numbers go back to normal when it turns off)
+  vim.cmd.colorscheme(M.colorscheme())
+end
+
 function M.setup()
   -- by now nvim has asked the terminal for its background color (osc 11)
   M.mode = vim.o.background == 'light' and 'light' or 'dark'
