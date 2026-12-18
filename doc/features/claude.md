@@ -27,6 +27,8 @@ resume and continue only look at the cwd's chats. for another folder (or a marke
 
 ## voice dictation & main chat
 
+optional (linux only) , auto-detected from `whisperctl` (whisperd) , `pw-record` (PipeWire) and `python3`. on machines without them , `<leader>cl` , `<leader>cx` , `<leader>cm` and the `<C-s>` picker action are skipped.
+
 one open chat buffer (claude or agy) is tracked as the **main** chat , defaulting to the first one opened. change it with `<leader>cm` in a chat buffer or `<C-s>` in `<leader>fc` (marked with `★`).
 
 `<leader>cl` toggles live voice dictation through `pw-record` and `whisperctl transcribe` ([claude/bin/nvim_dictate.py](../../claude/bin/nvim_dictate.py)):

@@ -18,6 +18,18 @@ function M.agy_available()
   return vim.fn.executable 'agy' == 1
 end
 
+-- optional linux-only voice dictation (<leader>cl): needs whisperd (whisperctl) ,
+-- PipeWire (pw-record) and python3. auto-detected so machines without whisperd
+-- don't get broken keymaps
+function M.dictate_available()
+  if not require('core.platform').is_linux() then
+    return false
+  end
+  local has_whisper = vim.fn.executable 'whisperctl' == 1
+    or vim.fn.executable(vim.fn.expand '~/.local/bin/whisperctl') == 1
+  return has_whisper and vim.fn.executable 'pw-record' == 1 and vim.fn.executable 'python3' == 1
+end
+
 -- ~/.claude , or wherever $CLAUDE_CONFIG_DIR moves it
 function M.dir()
   local dir = vim.env.CLAUDE_CONFIG_DIR
@@ -584,8 +596,8 @@ function M.listen()
     return
   end
 
-  if vim.fn.executable 'pw-record' ~= 1 then
-    vim.notify('pw-record not found on PATH', vim.log.levels.WARN)
+  if not M.dictate_available() then
+    vim.notify('Voice dictation needs whisperctl , pw-record and python3 (linux)', vim.log.levels.WARN)
     return
   end
   local cur = vim.api.nvim_get_current_buf()
@@ -732,21 +744,22 @@ function M.cancel_listen()
 end
 
 -- pick one of the open chat instances and show it in the current window.
--- <C-d> deletes the picked one (M.delete) , <C-s> sets it as main
+-- <C-d> deletes the picked one (M.delete) , <C-s> sets it as main (when dictation is available)
 function M.pick()
   if #M.instances() == 0 then
     vim.notify 'No chats open'
     return
   end
+  local has_dictate = M.dictate_available()
   local by_row = {}
   local function rows()
     by_row = {}
-    local cur_main = M.main()
+    local cur_main = has_dictate and M.main() or nil
     local items, tw, bw, fw = {}, 1, 1, 1
     for _, buf in ipairs(M.instances()) do
       local kind = agent_kind(buf) or 'claude'
       local tag, colored_tag = agent_tag(kind)
-      local is_main = buf == cur_main
+      local is_main = has_dictate and buf == cur_main
       local mark = is_main and (vim.g.have_nerd_font and '★' or '*') or ' '
       local colored_mark = is_main and rgb(250, 204, 21, mark) or ' '
       local title = vim.b[buf].term_title or ''
@@ -780,8 +793,10 @@ function M.pick()
         .. string.rep(' ', fw - vim.fn.strdisplaywidth(item.folder))
         .. '  '
         .. item.title
-      by_row[vim.trim(item.mark .. ' ' .. item.tag .. tail)] = item.buf
-      table.insert(out, item.colored_mark .. ' ' .. item.colored_tag .. tail)
+      local prefix = has_dictate and (item.mark .. ' ') or ''
+      local colored_prefix = has_dictate and (item.colored_mark .. ' ') or ''
+      by_row[vim.trim(prefix .. item.tag .. tail)] = item.buf
+      table.insert(out, colored_prefix .. item.colored_tag .. tail)
     end
     return out
   end
@@ -791,6 +806,36 @@ function M.pick()
     if buf and vim.api.nvim_buf_is_valid(buf) then
       return buf
     end
+  end
+  local actions = {
+    ['default'] = function(selected)
+      local buf = picked(selected)
+      if buf then
+        vim.api.nvim_win_set_buf(0, buf)
+      end
+    end,
+    ['ctrl-d'] = {
+      fn = function(selected)
+        local buf = picked(selected)
+        if buf then
+          local kind = agent_kind(buf) or 'claude'
+          M.delete(buf)
+          vim.notify('Deleted ' .. kind .. ' buffer ' .. buf, vim.log.levels.INFO)
+        end
+      end,
+      reload = true,
+    },
+  }
+  if has_dictate then
+    actions['ctrl-s'] = {
+      fn = function(selected)
+        local buf = picked(selected)
+        if buf then
+          M.set_main(buf)
+        end
+      end,
+      reload = true,
+    }
   end
   -- grayed out hints as fzf's header , like the <leader>ss session picker
   require('fzf-lua').fzf_exec(function(cb)
@@ -805,37 +850,11 @@ function M.pick()
     headers = false,
     fzf_opts = {
       ['--no-sort'] = true,
-      ['--header'] = '\n<C-d> delete buffer  <C-s> set main',
+      ['--header'] = has_dictate and '\n<C-d> delete buffer  <C-s> set main'
+        or '\n<C-d> delete buffer',
     },
     fzf_colors = { ['header'] = { 'fg', 'Comment' } },
-    actions = {
-      ['default'] = function(selected)
-        local buf = picked(selected)
-        if buf then
-          vim.api.nvim_win_set_buf(0, buf)
-        end
-      end,
-      ['ctrl-d'] = {
-        fn = function(selected)
-          local buf = picked(selected)
-          if buf then
-            local kind = agent_kind(buf) or 'claude'
-            M.delete(buf)
-            vim.notify('Deleted ' .. kind .. ' buffer ' .. buf, vim.log.levels.INFO)
-          end
-        end,
-        reload = true,
-      },
-      ['ctrl-s'] = {
-        fn = function(selected)
-          local buf = picked(selected)
-          if buf then
-            M.set_main(buf)
-          end
-        end,
-        reload = true,
-      },
-    },
+    actions = actions,
   })
 end
 
@@ -939,25 +958,23 @@ function M.setup()
     end,
   })
 
-  local theme = require 'core.theme.switch'
-  theme.on_change(function(colors)
-    vim.api.nvim_set_hl(0, 'ClaudeDictateBorder', { fg = colors.pink, bg = 'NONE' })
-    vim.api.nvim_set_hl(
-      0,
-      'ClaudeDictateTitle',
-      { fg = colors.vibrant_red, bg = 'NONE', bold = true }
-    )
-  end)
+  if M.dictate_available() then
+    local theme = require 'core.theme.switch'
+    theme.on_change(function(colors)
+      vim.api.nvim_set_hl(0, 'ClaudeDictateBorder', { fg = colors.pink, bg = 'NONE' })
+      vim.api.nvim_set_hl(0, 'ClaudeDictateTitle', { fg = colors.white, bg = 'NONE' })
+    end)
 
-  map('n', '<leader>cm', function()
-    M.set_main()
-  end, { desc = '[C]hat set [M]ain buffer' })
-  map('n', '<leader>cl', function()
-    M.listen()
-  end, { desc = '[C]hat [L]isten (voice dictation)' })
-  map('n', '<leader>cx', function()
-    M.cancel_listen()
-  end, { desc = '[C]hat cancel dictation' })
+    map('n', '<leader>cm', function()
+      M.set_main()
+    end, { desc = '[C]hat set [M]ain buffer' })
+    map('n', '<leader>cl', function()
+      M.listen()
+    end, { desc = '[C]hat [L]isten (voice dictation)' })
+    map('n', '<leader>cx', function()
+      M.cancel_listen()
+    end, { desc = '[C]hat cancel dictation' })
+  end
   map('n', '<leader>fc', M.pick, { desc = '[F]ind [C]hats' })
 end
 

@@ -580,6 +580,9 @@ main() {
       fi
       ;;
   esac
+  if ! (command -v whisperctl >/dev/null 2>&1 || [ -x "$HOME/.local/bin/whisperctl" ]) || ! command -v pw-record >/dev/null 2>&1; then
+    note "optional: chat voice dictation (<leader>cl) needs whisperd (whisperctl) and PipeWire (pw-record); skipped automatically until installed"
+  fi
   print_notes
 
   echo ""
