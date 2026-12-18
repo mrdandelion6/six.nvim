@@ -2,7 +2,7 @@
 
 ### v3.3
 - **Light mode**: `:Theme` (or wezterm's `ctrl+shift+o`) switches between the dark look and a light one for white backgrounds , with its own darker palette in `core/theme/light.lua`. Claude Code in a terminal follows along. See [doc/features/light_mode.md](doc/features/light_mode.md).
-- **Claude Code integration**: `<leader>cc` continues , `<leader>co` opens a new one and `<leader>cr` resumes claude in the cwd (also from `<leader>fe` with `cc` / `co` / `cr`). `<leader>fc` picks an open claude buffer , `<C-d>` deletes it. A new `nvim` skill lets claude see and change buffers , windows and run commands in the nvim it runs in. Skipped without `claude` installed. See [doc/features/claude.md](doc/features/claude.md).
+- **AI chat integration (`<leader>c`)**: `<leader>cc` for Claude (`ccc` continue , `cco` new , `ccr` resume , `ccs` restart) and `<leader>ca` for AGY (`cac` continue , `cao` new , `car` resume) , plus `<leader>fe` actions (`cc`/`cr`/`co`, `ac`/`ar`/`ao`). `<leader>fc` picks an open chat with Claude / AGY icons , `<C-d>` deletes it. A new `nvim` skill lets claude see and change buffers , windows and run commands in the nvim it runs in. See [doc/features/claude.md](doc/features/claude.md).
 - **Terminal picker**: `<leader>ft` lists open terminals (not claude ones) by bufnr , cwd and what runs in them right now , most recently used first. `:TermName <name>` names a terminal , `<C-d>` deletes it.
 - **Claude restart**: `<leader>cs` in a claude buffer quits claude and resumes the same chat.
 - **Git repo checks**: `<leader>gl` lists your common repos (`common_git_checks`) with their state (ex. `[dirty ↑2]`) , grouped clean to dirty , and opens fugitive for one.

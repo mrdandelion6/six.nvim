@@ -1445,6 +1445,30 @@ return {
         },
       })
     end
+    if claude.agy_available() then
+      vim.list_extend(fz_menu, {
+        {
+          keys = 'ac',
+          label = 'continue agy here',
+          go = true,
+          run = claude.continue_agy,
+        },
+        {
+          keys = 'ar',
+          label = 'resume agy here',
+          go = true,
+          run = claude.resume_agy,
+        },
+        {
+          keys = 'ao',
+          label = 'new agy here',
+          go = true,
+          run = function(p)
+            claude.start_agy { cwd = p }
+          end,
+        },
+      })
+    end
 
     local function fz_menu_open(p)
       local items = {}

@@ -43,7 +43,9 @@ return { -- useful plugin to show you pending keybinds.
 
     -- document existing key chains
     spec = {
-      { '<leader>c', group = '[C]laude' },
+      { '<leader>c', group = '[C]hat' },
+      { '<leader>cc', group = '[C]laude' },
+      { '<leader>ca', group = '[A]GY' },
       { '<leader>d', group = '[D]iagnose' },
       { '<leader>r', group = '[R]un Code' },
       { '<leader>f', group = '[F]ind' },

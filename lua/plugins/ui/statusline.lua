@@ -116,6 +116,10 @@ return {
       if claude_cwd then
         return '(claude) ' .. vim.fn.fnamemodify(claude_cwd, ':~')
       end
+      local agy_cwd = vim.b[buf].agy_cwd
+      if agy_cwd then
+        return '(agy) ' .. vim.fn.fnamemodify(agy_cwd, ':~')
+      end
       if vim.b[buf].terminal_pwd and vim.b[buf].terminal_pwd ~= '' then
         return vim.b[buf].terminal_pwd
       end

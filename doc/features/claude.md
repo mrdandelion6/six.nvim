@@ -6,14 +6,17 @@ everything is skipped when the `claude` executable isn't installed: no keymaps ,
 
 ## keymaps
 
-| keys                              | what it does                                                                                    |
-| --------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `<leader>cc`                      | continue the cwd's last chat (`claude --continue`) , in a terminal buffer in the current window |
-| `<leader>cr`                      | claude's own resume picker for the cwd's sessions                                               |
-| `<leader>co`                      | open a new chat in the cwd                                                                      |
-| `<leader>cs`                      | restart the claude in this buffer and resume the same chat , see [restarting](#restarting)      |
-| `<leader>fc`                      | pick an open claude buffer and show it. `<C-d>` deletes it (oil if it was the last buffer)      |
-| `<leader>fe` → `cc` / `cr` / `co` | the same as `<leader>cc` / `cr` / `co` , in the picked folder. works from `:Marks` too          |
+| keys                              | what it does                                                                                                                     |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `<leader>ccc`                     | continue the cwd's last claude chat (`claude --continue`) , in a terminal buffer in the current window                           |
+| `<leader>ccr`                     | claude's own resume picker for the cwd's sessions                                                                                |
+| `<leader>cco`                     | open a new claude chat in the cwd                                                                                                |
+| `<leader>ccs`                     | restart the claude in this buffer and resume the same chat , see [restarting](#restarting)                                       |
+| `<leader>cac`                     | continue the cwd's last agy chat (`agy --continue`) , in a terminal buffer in the current window                                 |
+| `<leader>car`                     | resume an agy session in the cwd (`agy --resume`)                                                                                |
+| `<leader>cao`                     | open a new agy chat in the cwd                                                                                                   |
+| `<leader>fc`                      | pick an open claude or antigravity (`agy`) chat (with claude / agy icons) and show it. `<C-d>` deletes it (oil if last buffer)   |
+| `<leader>fe` → `cc`/`cr`/`co`, `ac`/`ar`/`ao` | the same continue / resume / open in the picked folder for claude or agy. works from `:Marks` too                    |
 
 when claude started by the keymaps (or `:terminal claude`) quits cleanly , ex. `/exit` , its buffer is deleted the same way as `<C-d>` in `<leader>fc`: the window shows the alternate buffer , another one , or oil. a non zero exit keeps the buffer so the error can be read. claude started from a shell drops back to that shell instead.
 
