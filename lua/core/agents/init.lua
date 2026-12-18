@@ -275,7 +275,7 @@ local function agent_tag(kind)
   return cli.text_tag, rgb(cli.color, cli.text_tag)
 end
 
--- the "main" chat buffer , targeted by <leader>cl when the cursor isn't on a
+-- the "main" chat buffer , targeted by <leader>cd when the cursor isn't on a
 -- chat buffer. defaults to the first open chat
 function M.main()
   local buf = vim.g.agent_main_buf
@@ -535,9 +535,9 @@ function M.setup()
     map('n', '<leader>cm', function()
       M.set_main()
     end, { desc = '[C]hat set [M]ain buffer' })
-    map('n', '<leader>cl', function()
+    map('n', '<leader>cd', function()
       dictate.listen()
-    end, { desc = '[C]hat [L]isten (voice dictation) , again to edit it' })
+    end, { desc = '[C]hat [D]ictate (voice) , again to edit it' })
     map('n', '<leader>cx', function()
       dictate.cancel()
     end, { desc = '[C]hat cancel dictation' })

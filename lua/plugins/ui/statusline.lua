@@ -157,7 +157,7 @@ return {
       }
     end
 
-    -- mic icon next to [bufnr] while <leader>cl is dictating to this chat buffer
+    -- mic icon next to [bufnr] while <leader>cd is dictating to this chat buffer
     local function dict_mic(color)
       return {
         function()
@@ -362,7 +362,7 @@ return {
               end,
             },
             {
-              -- live voice meter while <leader>cl dictation is running
+              -- live voice meter while <leader>cd dictation is running
               voice_meter_text,
               color = function()
                 return voice_meter_color(mode)

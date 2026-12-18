@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live mic dictation helper for six.nvim (<leader>cl).
+"""Live mic dictation helper for six.nvim (<leader>cd).
 
 Streams 16 kHz mono s16 PCM from PipeWire (pw-record), emits dB level updates
 and phrase-by-phrase transcripts (via `whisperctl transcribe`) as JSON lines on

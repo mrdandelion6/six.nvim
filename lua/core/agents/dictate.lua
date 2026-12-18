@@ -1,11 +1,11 @@
 -- AGENT DICTATION:
--- voice dictation to a chat buffer (<leader>cl / <leader>cx , set up in
+-- voice dictation to a chat buffer (<leader>cd / <leader>cx , set up in
 -- core/agents). linux only , see M.available. while active , a live
 -- helper (ai/bin/nvim_dictate.py) streams dB levels for the statusline
 -- meter and phrase transcripts into a scratch buffer. if the target chat is
 -- visible in a window , a small auto-growing float (max 15 lines) sits at the
 -- bottom of that window without taking focus. the scratch buffer is a normal
--- editable one: <leader>cl moves into the float to change the text , and what's
+-- editable one: <leader>cd moves into the float to change the text , and what's
 -- in it when <CR> (normal mode , any buffer) sends is what the chat gets
 local M = {}
 
@@ -74,7 +74,7 @@ local function update_dict_float()
     return
   end
   local twin = find_target_win(dict.target_buf)
-  -- chat not on screen: the window <leader>cl showed the float over , if any
+  -- chat not on screen: the window <leader>cd showed the float over , if any
   if not twin and dict.anchor_win and vim.api.nvim_win_is_valid(dict.anchor_win) then
     twin = dict.anchor_win
   end
@@ -215,7 +215,7 @@ local function cleanup_dict()
   if d.float_win and vim.api.nvim_win_is_valid(d.float_win) then
     pcall(vim.api.nvim_win_close, d.float_win, true)
   end
-  -- sent while editing in the float: back to where <leader>cl came from
+  -- sent while editing in the float: back to where <leader>cd came from
   if was_in then
     vim.cmd.stopinsert()
     if d.prev_win and vim.api.nvim_win_is_valid(d.prev_win) then
@@ -243,7 +243,7 @@ local function finish_dict_and_send()
   end
 end
 
--- <leader>cl while dictating: into the float to edit the text , and back out
+-- <leader>cd while dictating: into the float to edit the text , and back out
 -- on the next press. with the chat not on screen there's no float yet , so it
 -- opens over the current window
 local function toggle_dict_focus()
@@ -291,7 +291,7 @@ function M.send()
   )
 end
 
--- voice dictation (<leader>cl): starts listening for the current chat buffer
+-- voice dictation (<leader>cd): starts listening for the current chat buffer
 -- (or the main chat buffer if not on one). pressed again while it runs , it
 -- moves into the float to edit the text (toggle_dict_focus). <CR> sends
 function M.listen()
