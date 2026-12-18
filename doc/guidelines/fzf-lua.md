@@ -4,7 +4,7 @@ how new pickers should look and act , so they all feel like the same thing. ther
 
 ## single list (no preview)
 
-for picking one thing out of a short list: open terminals (`<leader>ft`) , claude buffers (`<leader>fc`) , sessions (`<leader>ss`) , marked paths (`:Marks`) , git repos (`<leader>gl`). copy one of those , they all use this:
+for picking one thing out of a short list: open terminals (`<leader>ft`) , agent chats (`<leader>fc`) , sessions (`<leader>ss`) , marked paths (`:Marks`) , git repos (`<leader>gl`). copy one of those , they all use this:
 
 ```lua
 require('fzf-lua').fzf_exec(function(cb)

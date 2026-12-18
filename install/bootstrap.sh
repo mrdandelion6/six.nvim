@@ -506,7 +506,7 @@ clone_config() {
 # ============================================================
 #  LINKS
 # ============================================================
-# the shell hooks and claude skills in the config , linked to where their programs read
+# the shell hooks and agent skills in the config , linked to where their programs read
 # them. nvim makes the same links on startup (lua/core/links.lua) , this makes them right
 # away. each folder's link.lua runs by hand too: nvim -l ~/.config/nvim/shell/link.lua
 link_files() {
@@ -518,7 +518,7 @@ link_files() {
     return
   fi
   local folder
-  for folder in shell claude; do
+  for folder in shell ai; do
     if [ -f "$config/$folder/link.lua" ]; then
       "$nvim_bin" -l "$config/$folder/link.lua" || warn "linking $folder/ failed"
     fi

@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# nvim_agent <cli> [args]: runs an agent CLI (claude , agy) , plus a heads up to neovim
+# when it runs inside a neovim :terminal. nvim links it into ~/.local/bin on startup
+# (core/links.lua) , and shell/nvim.bash and shell/nvim.fish alias `claude` and `agy`
+# to it inside neovim terminals (so cc , cr and nt go through it too). outside neovim
+# it just runs the cli. inside ($NVIM set) it also:
+#   - sends OSC 51 "agent:start;<cli>;<pwd>" before the cli starts and "agent:exit"
+#     after it quits , the same way notify_nvim sends the pwd. core/agents uses them
+#     to list the terminal in <leader>fc and label it (claude) / (agy) in the statusline
+#   - adds the nvim skill's system prompt , for clis that take one (claude) , so it
+#     knows it's inside neovim and can drive it without being told
+# subcommands (claude mcp , agy update , ...) and output that isn't a terminal get
+# neither , they just run the cli.
+
+cli="${1-}"
+case "$cli" in
+    claude | agy) shift ;;
+    *)
+        echo "usage: nvim_agent claude|agy [args]" >&2
+        exit 2
+        ;;
+esac
+
+# not in neovim , or output going to a pipe / file: the plain cli
+if [ -z "${NVIM:-}" ] || [ ! -t 1 ]; then
+    exec "$cli" "$@"
+fi
+
+case "$cli:${1-}" in
+    claude:agents | claude:attach | claude:auth | claude:auto-mode | claude:doctor | \
+        claude:gateway | claude:import | claude:install | claude:logs | claude:mcp | \
+        claude:plugin | claude:plugins | claude:purge | claude:respawn | claude:rm | \
+        claude:setup-token | claude:stop | claude:kill | claude:ultrareview | \
+        claude:update | claude:upgrade | \
+        agy:acp | agy:agent | agy:agents | agy:changelog | agy:conversations | agy:help | \
+        agy:install | agy:login | agy:logout | agy:mcp | agy:mic-serve | agy:models | \
+        agy:plugin | agy:plugins | agy:remote-control | agy:server | agy:update | agy:usage)
+        exec "$cli" "$@"
+        ;;
+esac
+
+extra=()
+if [ "$cli" = claude ]; then
+    # the prompt sits in this repo , next to shell/: follow the ~/.local/bin link back here
+    prompt_file="$(dirname "$(readlink -f "$0")")/../../ai/skills/nvim/system_prompt.md"
+    # a copy instead of a link (windows) can't find its way back , use the linked skill
+    [ -f "$prompt_file" ] || prompt_file="$HOME/.ai/skills/nvim/system_prompt.md"
+    # skip it if the call already passes its own --append-system-prompt
+    if [ -f "$prompt_file" ] && [[ " $* " != *" --append-system-prompt "* ]]; then
+        extra=(--append-system-prompt "$(cat "$prompt_file")")
+    fi
+fi
+
+# a token only this agent has , so the nvim skill's nvim-lua can find the agent's
+# terminal buffer: core/agents keeps it on the buffer that got the OSC. on
+# windows the process parents (what nvim-lua looks at otherwise) don't lead back
+# to the terminal's shell
+export NVIM_AGENT_TOKEN="$$-$RANDOM$RANDOM"
+printf '\033]51;agent:token;%s\007' "$NVIM_AGENT_TOKEN"
+printf '\033]51;agent:start;%s;%s\007' "$cli" "$PWD"
+# a ctrl-c the cli gets reaches this script too. catch it , so the script waits for
+# the cli and still sends agent:exit. (a handler , not an ignore: ignoring would be
+# passed on to the cli)
+trap : INT
+"$cli" "${extra[@]}" "$@"
+status=$?
+printf '\033]51;agent:exit\007'
+exit $status

@@ -40,8 +40,8 @@ return {
       -- fires for every OSC the terminal sends (ex. fish's OSC 7 and window titles) ,
       -- so anything that isn't OSC 51 returns nil and is ignored
       local pwd = request:match '^\27%]51;(.*)$'
-      -- "claude:start;..." / "claude:exit" are for core/claude.lua , not a pwd
-      if not pwd or pwd:match '^claude:' then
+      -- "agent:start;..." / "agent:exit" are for core/agents , not a pwd
+      if not pwd or pwd:match '^agent:' then
         return nil
       end
       -- home as ~ , on linux (/home/me) and msys2 (/c/Users/me)
@@ -107,18 +107,14 @@ return {
 
     local default_b = { fg = '#000000', bg = '#cccccc' }
 
-    -- what a terminal shows instead of its buffer name: (claude) and its folder
-    -- for claude started with <leader>cc / co / cr (core/claude.lua) , else the
+    -- what a terminal shows instead of its buffer name: (claude) / (agy) and its
+    -- folder for an agent started with <leader>cc / ca or nvim_agent (core/agents) , else the
     -- pwd the shell last sent (see TermRequest above) , else the folder it was
     -- started in
     local function terminal_label(buf, name)
-      local claude_cwd = vim.b[buf].claude_cwd
-      if claude_cwd then
-        return '(claude) ' .. vim.fn.fnamemodify(claude_cwd, ':~')
-      end
-      local agy_cwd = vim.b[buf].agy_cwd
-      if agy_cwd then
-        return '(agy) ' .. vim.fn.fnamemodify(agy_cwd, ':~')
+      local agent_cwd = vim.b[buf].agent_cwd
+      if agent_cwd then
+        return '(' .. (vim.b[buf].agent or 'agent') .. ') ' .. vim.fn.fnamemodify(agent_cwd, ':~')
       end
       if vim.b[buf].terminal_pwd and vim.b[buf].terminal_pwd ~= '' then
         return vim.b[buf].terminal_pwd
@@ -168,7 +164,7 @@ return {
           return vim.g.have_nerd_font and '󰍬' or '(mic)'
         end,
         cond = function()
-          return require('core.claude').dictation_target() == vim.api.nvim_get_current_buf()
+          return require('core.agents.dictate').target() == vim.api.nvim_get_current_buf()
         end,
         color = color,
         padding = { left = 1, right = 0 },
@@ -188,7 +184,7 @@ return {
     -- maps dB (-48..-18) to a dramatic vertically-centered bar across the
     -- statusline middle (-24 dB hits 80% width; silence is a matching gray bar)
     local function voice_meter_text()
-      local st = require('core.claude').dictation_state()
+      local st = require('core.agents.dictate').state()
       if not st then
         return ''
       end
@@ -207,7 +203,7 @@ return {
 
     -- green (-48 dB) -> yellow (-24 dB) -> red (-18 dB); silence is muted gray
     local function voice_meter_color(mode)
-      local st = require('core.claude').dictation_state()
+      local st = require('core.agents.dictate').state()
       if not st then
         return { fg = '#6c7086', bg = 'NONE' }
       end
@@ -373,7 +369,7 @@ return {
               end,
               padding = { left = 1, right = 1 },
               cond = function()
-                return require('core.claude').dictation_state() ~= nil
+                return require('core.agents.dictate').state() ~= nil
               end,
             },
           },

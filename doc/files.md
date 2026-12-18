@@ -38,9 +38,9 @@ editor setup that isn't tied to any plugin. if something is about a specific plu
 | `lazy.lua`           | installs lazy.nvim if it's missing                                                                                                                                                                                                                            |
 | `icons.lua`          | fallback icons for the lazy ui when there's no nerd font                                                                                                                                                                                                      |
 | `theme/`             | light / dark mode: `switch.lua` switches catppuccin and the palette and reapplies highlights after a switch (`:Theme`) , `dark.lua` / `light.lua` are the two palettes. see [light_mode.md](features/light_mode.md)                                           |
-| `links.lua`          | links files from this repo into other programs' folders on startup (ex. the claude skill). never replaces what's there , warns instead. see [suppress_link_warnings](features/local_settings.md#suppress_link_warnings)                                       |
-| `claude.lua`         | claude code instances in terminal buffers (`<leader>cc` continue , `<leader>cr` resume , `<leader>co` new , `<leader>cs` restart , `<leader>fc` find) and the link for the `nvim` skill in `claude/skills/`. skipped without `claude` installed. see [claude.md](features/claude.md) |
-| `terminals.lua`      | `<leader>ft` picks an open terminal buffer (not claude ones , those are `<leader>fc`) by bufnr , cwd and what runs in it , most recently used first. `<C-d>` deletes it. `:TermName <name>` names the current terminal                                        |
+| `links.lua`          | links files from this repo into other programs' folders on startup (ex. the nvim skill). never replaces what's there , warns instead.   see [suppress_link_warnings](features/local_settings.md#suppress_link_warnings)                                       |
+| `agents/`            | agent chats (claude , agy) in terminal buffers: `init.lua` starts / resumes / restarts them and has the `<leader>fc` picker , `clis.lua` has one entry per CLI , `dictate.lua` is `<leader>cl` voice dictation. skipped with no CLI installed. see [agents.md](features/agents.md) |
+| `terminals.lua`      | `<leader>ft` picks an open terminal buffer (not agent chats , those are `<leader>fc`) by bufnr , cwd and what runs in it , most recently used first. `<C-d>` deletes it. `:TermName <name>` names the current terminal                                        |
 | `git_checks.lua`     | `<leader>gl` lists the repos in `common_git_checks` with their state (`[clean]` , `[dirty]` , `↑n` not pushed ...) after fetching them. `<CR>` opens fugitive. see [common_git_checks](features/local_settings.md#common_git_checks)                          |
 | `utils.lua`          | shared helpers: git root , memory usage and the process list for `<leader>fm` , copying messages                                                                                                                                                              |
 | `marked_paths.lua`   | the folders `<leader>ff` / `<leader>fg` search (just the cwd by default). changed with `:Mark` , `:Marks` and `<leader>fe` , saved with the session. see [zoxide.md](features/zoxide.md)                                                                      |
@@ -87,11 +87,21 @@ the bootstrap scripts that install nvim and everything it needs , plus optional 
 
 ## shell/
 
-shell pieces for terminals inside nvim. outside nvim they do nothing. [link.lua](../shell/link.lua) lists where each one goes , and [links.lua](../lua/core/links.lua) links them into place on startup. the bootstrap scripts run it too , and so can you: `nvim -l ~/.config/nvim/shell/link.lua`. without fish installed the fish hook is left out. a shell that isn't set up (no `~/.config/fish` , no `~/.config/shell`) is skipped with a warning. `claude/link.lua` does the same for the claude skills and `bin/nvim_claude`.
+shell pieces for terminals inside nvim. outside nvim they do nothing. [link.lua](../shell/link.lua) lists where each one goes , and [links.lua](../lua/core/links.lua) links them into place on startup. the bootstrap scripts run it too , and so can you: `nvim -l ~/.config/nvim/shell/link.lua`. without fish installed the fish hook is left out. a shell that isn't set up (no `~/.config/fish` , no `~/.config/shell`) is skipped with a warning. `ai/link.lua` does the same for the agent skills and `bin/nvim_agent`.
 
 | file              | linked to                         | what it's for                                                                                                                                                                     |
 | ----------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bin/notify_nvim` | `~/.local/bin/notify_nvim`        | tells nvim the terminal's directory , so the statusline shows it                                                                                                                  |
-| `bin/nvim_claude` | `~/.local/bin/nvim_claude`        | `claude` wrapper: tells nvim when claude starts and quits , and gives it the nvim skill's prompt. only linked with claude installed. see [claude.md](features/claude.md)          |
-| `nvim.bash`       | `~/.config/shell/nvim.bash`       | calls `notify_nvim` when the directory changes , and aliases `claude` to `nvim_claude`. add `[ -f ~/.config/shell/nvim.bash ] && . ~/.config/shell/nvim.bash` to your `~/.bashrc` |
+| `bin/nvim_agent`  | `~/.local/bin/nvim_agent`         | `claude` / `agy` wrapper: tells nvim when they start and quit , and gives claude the nvim skill's prompt. only linked with one installed. see [agents.md](features/agents.md)      |
+| `nvim.bash`       | `~/.config/shell/nvim.bash`       | calls `notify_nvim` when the directory changes , and aliases `claude` / `agy` to `nvim_agent`. add `[ -f ~/.config/shell/nvim.bash ] && . ~/.config/shell/nvim.bash` to your `~/.bashrc` |
 | `nvim.fish`       | `~/.config/fish/conf.d/nvim.fish` | the same for fish , which loads `conf.d` by itself                                                                                                                                |
+
+## ai/
+
+the nvim side of the shared agent setup in `~/.ai` (read by claude code and antigravity). [link.lua](../ai/link.lua) links the skills into `~/.ai/skills` on startup , same as `shell/link.lua`. see [agents.md](features/agents.md).
+
+| file                  | what it's for                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `skills/nvim/`        | the `nvim` skill: how an agent in a terminal buffer drives this nvim (`scripts/nvim-lua`) , and its system prompt |
+| `skills/nvim-config/` | the `nvim-config` skill: how to change this config , and `scripts/apply.lua` to reload a change live             |
+| `bin/nvim_dictate.py` | the `<leader>cl` voice dictation helper (`pw-record` and `whisperctl transcribe`)                                |

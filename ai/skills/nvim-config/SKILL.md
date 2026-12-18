@@ -42,14 +42,14 @@ platform-bound (`require('core.platform').is_windows()` etc.).
 
 - `CHANGELOG.md`: a bullet under the newest version at the top, sized to how big the
   change is (user, 2026-12-07). The details go in the docs, not here.
-  - Small tweaks, fixes, and changes to the claude skills or docs: no entry.
+  - Small tweaks, fixes, and changes to the agent skills (`ai/skills`) or docs: no entry.
   - A small feature or a changed key: one short sentence (ex. `<leader>gl` got one line).
   - A bigger feature or a change to how things work: two sentences at most (ex. the link
     scripts).
   - Only a very big feature gets a longer explanation.
 - `doc/files.md`: a row for a new file in `lua/core/` (or wherever the table covers).
 - `doc/features/*.md`: when the feature has a page (`local_settings.md` for settings fields,
-  `claude.md`, `zoxide.md` ...).
+  `agents.md`, `zoxide.md` ...).
 - `doc/guidelines/*.md`: when the change sets or changes a pattern other code should follow.
 - `README.md`'s "latest changes" only for big features, and ask first.
 
@@ -120,16 +120,16 @@ Tell the user at the end, plainly, that they need to quit and reopen nvim, and w
   calls break when run twice, `event = 'VimEnter'` work ...).
 - Something removed: a deleted keymap, option or autocmd stays in the running nvim until a
   restart, unless you also undo it live (ex. `vim.keymap.del`).
-- No `$NVIM` (Claude isn't running inside the user's nvim).
+- No `$NVIM` (you aren't running inside the user's nvim).
 
 ## Other repos
 
-- Files linked out of this repo (shell hooks, the claude skills) are listed in their
-  folder's `link.lua` (`shell/link.lua`, `claude/link.lua`). `lua/core/links.lua` does the
+- Files linked out of this repo (shell hooks, the agent skills) are listed in their
+  folder's `link.lua` (`shell/link.lua`, `ai/link.lua`). `lua/core/links.lua` does the
   linking for nvim's startup, the bootstrap scripts and manual runs (`nvim -l <folder>/link.lua`).
   A new linked file needs an entry in its folder's `link.lua`, with `needs` set to the
   program's own folder when the link only makes sense if that program is set up. A new
   folder with links also goes in the `folders` list in `links.lua` and in both bootstrap
-  scripts. For a new folder under `~/.claude`, add it to `~/.claude/.gitignore` too, since
+  scripts. For a new link under `~/.ai`, add it to `~/.ai/.gitignore` too, since
   it's tracked here. After changing one, run its `link.lua` to make the link right away.
 - Committing: only when asked, with the `git` skill.

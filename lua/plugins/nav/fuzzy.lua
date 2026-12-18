@@ -398,7 +398,7 @@ return {
         },
       },
       buffers = {
-        -- no terminals (claude ones included) , <leader>ft and <leader>fc have those
+        -- no terminals (agent chats included) , <leader>ft and <leader>fc have those
         no_term_buffers = true,
         -- drop the current buffer from the list. the default pins it as an
         -- unselectable header line (fzf --header-lines=1) , but when the current
@@ -1419,52 +1419,35 @@ return {
         run = mark_toggle,
       },
     }
-    -- claude code in that folder , only when claude is installed
-    local claude = require 'core.claude'
-    if claude.available() then
+    -- an agent chat in that folder , for each installed agent CLI (core/agents/clis.lua):
+    -- cc / cr / co for claude , ac / ar / ao for agy
+    local agents = require 'core.agents'
+    local clis = require 'core.agents.clis'
+    for _, name in ipairs(clis.available()) do
+      local key = clis.get(name).key
       vim.list_extend(fz_menu, {
         {
-          keys = 'cc',
-          label = 'continue claude here',
-          go = true,
-          run = claude.continue,
-        },
-        {
-          keys = 'cr',
-          label = 'resume claude here',
-          go = true,
-          run = claude.resume,
-        },
-        {
-          keys = 'co',
-          label = 'new claude here',
+          keys = key .. 'c',
+          label = 'continue ' .. name .. ' here',
           go = true,
           run = function(p)
-            claude.start { cwd = p }
+            agents.continue(name, p)
           end,
         },
-      })
-    end
-    if claude.agy_available() then
-      vim.list_extend(fz_menu, {
         {
-          keys = 'ac',
-          label = 'continue agy here',
-          go = true,
-          run = claude.continue_agy,
-        },
-        {
-          keys = 'ar',
-          label = 'resume agy here',
-          go = true,
-          run = claude.resume_agy,
-        },
-        {
-          keys = 'ao',
-          label = 'new agy here',
+          keys = key .. 'r',
+          label = 'resume ' .. name .. ' here',
           go = true,
           run = function(p)
-            claude.start_agy { cwd = p }
+            agents.resume(name, p)
+          end,
+        },
+        {
+          keys = key .. 'o',
+          label = 'new ' .. name .. ' here',
+          go = true,
+          run = function(p)
+            agents.start(name, { cwd = p })
           end,
         },
       })

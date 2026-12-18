@@ -332,7 +332,7 @@ function Install-Config($configDir) {
 # ============================================================
 #  LINKS
 # ============================================================
-# the shell hooks and claude skills in the config , linked to where their programs read
+# the shell hooks and agent skills in the config , linked to where their programs read
 # them. nvim makes the same links on startup (lua/core/links.lua) , this makes them right
 # away. each folder's link.lua runs by hand too: nvim -l <config>\shell\link.lua
 function Install-Links($configDir) {
@@ -341,7 +341,7 @@ function Install-Links($configDir) {
         Write-Warn 'skipping links (no nvim or no config yet) , nvim makes them on its first start'
         return
     }
-    foreach ($folder in 'shell', 'claude') {
+    foreach ($folder in 'shell', 'ai') {
         $script = Join-Path $configDir "$folder\link.lua"
         if (Test-Path $script) {
             & $nvim.Source -l $script

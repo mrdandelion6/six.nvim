@@ -18,6 +18,10 @@ _notify_nvim_hook() {
 }
 PROMPT_COMMAND="_notify_nvim_hook${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
 
-# claude through the nvim_claude wrapper , which tells neovim when claude starts and
-# quits and gives claude the nvim skill's prompt. only if nvim linked it (claude installed)
-command -v nvim_claude >/dev/null 2>&1 && alias claude='nvim_claude'
+# claude and agy through the nvim_agent wrapper , which tells neovim when they start
+# and quit and gives claude the nvim skill's prompt. only if nvim linked it (one of
+# them installed) , and each only if it's installed
+if command -v nvim_agent >/dev/null 2>&1; then
+    command -v claude >/dev/null 2>&1 && alias claude='nvim_agent claude'
+    command -v agy >/dev/null 2>&1 && alias agy='nvim_agent agy'
+fi

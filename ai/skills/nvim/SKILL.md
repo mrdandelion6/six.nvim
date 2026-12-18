@@ -1,6 +1,6 @@
 ---
 name: nvim
-description: Use whenever Claude Code is running inside the user's Neovim (the NVIM environment variable is set, or the system prompt says you are in a Neovim terminal buffer) and the task touches their editor - what's open or on screen, their buffers, windows, splits, cursor, selection or diagnostics, opening or showing a file, editing a buffer that has unsaved changes, running an Ex command or Lua in their nvim, or showing them this chat ("put our chat in buffer 5", "open it on the right").
+description: Use whenever you (Claude Code, Antigravity or another agent) are running inside the user's Neovim (the NVIM environment variable is set, or the system prompt says you are in a Neovim terminal buffer) and the task touches their editor - what's open or on screen, their buffers, windows, splits, cursor, selection or diagnostics, opening or showing a file, editing a buffer that has unsaved changes, running an Ex command or Lua in their nvim, or showing them this chat ("put our chat in buffer 5", "open it on the right").
 ---
 
 # Controlling the user's Neovim
@@ -24,7 +24,7 @@ return { current_win = vim.api.nvim_get_current_win(), wins = out }
 EOF
 ```
 
-- `claude_buf` is already defined in the code: it's your own terminal buffer, the one showing this chat. It's nil only if you aren't in a terminal buffer of this nvim.
+- `agent_buf` is already defined in the code: it's your own terminal buffer, the one showing this chat. It's nil only if you aren't in a terminal buffer of this nvim.
 - Exit code 1 means the Lua raised an error (printed on stderr, with line numbers that match your code). Exit code 2 means you aren't inside nvim, or nvim didn't answer within 10 seconds.
 - Multi-line code goes through a heredoc with a quoted `'EOF'`, so the shell leaves `$` and quotes alone.
 - Return plain data (strings, numbers, tables). Ex command output comes back with `vim.api.nvim_exec2(cmd, { output = true }).output`.
@@ -44,13 +44,13 @@ Show this chat in place of buffer `n` (or in a given window):
 
 ```lua
 local win = vim.fn.win_findbuf(n)[1] or vim.api.nvim_get_current_win()
-vim.api.nvim_win_set_buf(win, claude_buf)
+vim.api.nvim_win_set_buf(win, agent_buf)
 ```
 
 Open this chat in a split on the right, without moving the user's cursor:
 
 ```lua
-vim.api.nvim_open_win(claude_buf, false, { split = 'right', win = 0 })
+vim.api.nvim_open_win(agent_buf, false, { split = 'right', win = 0 })
 ```
 
 Open a file at a line in a window, without moving the user's cursor:

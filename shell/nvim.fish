@@ -12,8 +12,10 @@ end
 # once at startup , like the first prompt does in bash
 notify_nvim
 
-# claude through the nvim_claude wrapper , which tells neovim when claude starts and
-# quits and gives claude the nvim skill's prompt. only if nvim linked it (claude installed)
-if command -q nvim_claude
-    alias claude nvim_claude
+# claude and agy through the nvim_agent wrapper , which tells neovim when they start
+# and quit and gives claude the nvim skill's prompt. only if nvim linked it (one of
+# them installed) , and each only if it's installed
+if command -q nvim_agent
+    command -q claude; and alias claude 'nvim_agent claude'
+    command -q agy; and alias agy 'nvim_agent agy'
 end

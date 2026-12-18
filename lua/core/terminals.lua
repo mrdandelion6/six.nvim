@@ -1,6 +1,6 @@
 -- TERMINALS:
--- <leader>ft picks one of the open terminal buffers. claude terminals are left
--- out , <leader>fc (core/claude.lua) has those. each row is
+-- <leader>ft picks one of the open terminal buffers. agent chat terminals are left
+-- out , <leader>fc (core/agents) has those. each row is
 --    <bufnr>  <cwd>  [name]  <what runs in it>
 -- most recently used first , the current one last.
 -- :TermName <name> names the current terminal (no name clears it)
@@ -92,13 +92,13 @@ local function folder(buf)
   return vim.fn.fnamemodify(dir, ':~')
 end
 
--- the listed terminal buffers that aren't claude , most recently used first
+-- the listed terminal buffers that aren't agent chats , most recently used first
 -- and the current one last. fzf-lua's own terminal is unlisted , so it's out
 function M.list()
-  local claude = require 'core.claude'
+  local agents = require 'core.agents'
   local skip = {}
-  if claude.available() then
-    for _, buf in ipairs(claude.instances()) do
+  if agents.available() then
+    for _, buf in ipairs(agents.instances()) do
       skip[buf] = true
     end
   end
@@ -169,7 +169,7 @@ local function rows()
 end
 
 -- pick one of the open terminals and show it. <C-d> deletes the picked one
--- (M.delete). same look as the <leader>fc claude picker
+-- (M.delete). same look as the <leader>fc chat picker
 function M.pick()
   if #M.list() == 0 then
     vim.notify 'No terminals open'

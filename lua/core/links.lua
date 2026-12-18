@@ -2,13 +2,13 @@
 -- files and folders from this repo that other programs read from their own
 -- folders (ex. the nvim skill in ~/.ai/skills). they're linked there on
 -- startup , so they're tracked in this repo only (the other repos gitignore
--- them). each folder lists its own links in <folder>/link.lua (shell/ , claude/) ,
+-- them). each folder lists its own links in <folder>/link.lua (shell/ , ai/) ,
 -- which also runs by hand or from install/bootstrap: nvim -l shell/link.lua.
 -- something already in a link's place is never replaced , and a link whose
 -- program isn't set up (ex. no ~/.config/fish) isn't made. you get a warning
 -- instead , and :SuppressLinkWarning <group>/<id> hides it for good.
 -- suppressions are saved in .localsettings.json:
---   "suppress_link_warnings": { "claude": ["skills/nvim"] }
+--   "suppress_link_warnings": { "ai": ["skills/nvim"] }
 -- a group's list can hold "*" to hide all of that group's warnings
 local M = {}
 
@@ -17,7 +17,7 @@ local M = {}
 M.script = false
 
 -- the folders with a link.lua , in the order they're linked
-local folders = { 'shell', 'claude' }
+local folders = { 'shell', 'ai' }
 
 local warned = {} -- 'group/id' of every warning shown , for completion
 
@@ -87,7 +87,7 @@ local function skip_warning(opts, why)
 end
 
 -- link opts.dest to opts.src (a file or folder in this repo). opts.group and
--- opts.id name the link for suppressing its warning (ex. 'claude' , 'skills/nvim').
+-- opts.id name the link for suppressing its warning (ex. 'ai' , 'skills/nvim').
 -- opts.needs: a folder that has to exist first (where the program keeps its
 -- config , ex. ~/.config/fish). without it the link is skipped with a warning
 function M.link(opts)
@@ -143,7 +143,7 @@ end
 function M.suppress(key)
   local group, id = key:match '^([^/]+)/(.+)$'
   if not group then
-    vim.notify('Expected <group>/<id> , ex. claude/skills/nvim', vim.log.levels.ERROR)
+    vim.notify('Expected <group>/<id> , ex. ai/skills/nvim', vim.log.levels.ERROR)
     return
   end
   local ok_read, lines = pcall(vim.fn.readfile, settings_path, 'b')
