@@ -161,12 +161,85 @@ return {
       }
     end
 
+    -- mic icon next to [bufnr] while <leader>cl is dictating to this chat buffer
+    local function dict_mic(color)
+      return {
+        function()
+          return vim.g.have_nerd_font and '󰍬' or '(mic)'
+        end,
+        cond = function()
+          return require('core.claude').dictation_target() == vim.api.nvim_get_current_buf()
+        end,
+        color = color,
+        padding = { left = 1, right = 0 },
+      }
+    end
+
+    local function lerp_rgb(a, b, t)
+      local r = math.floor(a[1] + (b[1] - a[1]) * t + 0.5)
+      local g = math.floor(a[2] + (b[2] - a[2]) * t + 0.5)
+      local bl = math.floor(a[3] + (b[3] - a[3]) * t + 0.5)
+      return string.format('#%02x%02x%02x', r, g, bl)
+    end
+
+    local has_meter_font = vim.fn.filereadable(vim.fn.expand '~/.local/share/fonts/SixNvimMono.ttf')
+      == 1
+
+    -- maps dB (-48..-18) to a dramatic vertically-centered bar across the
+    -- statusline middle (-24 dB hits 80% width; silence is a matching gray bar)
+    local function voice_meter_text()
+      local st = require('core.claude').dictation_state()
+      if not st then
+        return ''
+      end
+      if st.state == 'transcribing' then
+        return '…'
+      end
+      local glyph = has_meter_font and '\u{e0f8}' or '▅'
+      if st.silent then
+        return glyph
+      end
+      local max_cols = math.max(10, vim.o.columns - 44)
+      local t = math.max(0.02, math.min(1, ((st.db or -48) + 48) / 30))
+      local full = math.max(1, math.floor(t * max_cols + 0.5))
+      return string.rep(glyph, full)
+    end
+
+    -- green (-48 dB) -> yellow (-24 dB) -> red (-18 dB); silence is muted gray
+    local function voice_meter_color(mode)
+      local st = require('core.claude').dictation_state()
+      if not st then
+        return { fg = '#6c7086', bg = 'NONE' }
+      end
+      local light = mode == 'light'
+      if st.state == 'transcribing' then
+        return { fg = light and '#b58900' or '#facc15', bg = 'NONE' }
+      end
+      if st.silent then
+        return { fg = light and '#9ca0b0' or '#585b70', bg = 'NONE' }
+      end
+      local green = light and { 22, 163, 74 } or { 74, 222, 128 }
+      local yellow = light and { 202, 138, 4 } or { 250, 204, 21 }
+      local red_c = light and { 220, 38, 38 } or { 239, 68, 68 }
+      local db = st.db or -60
+      local fg
+      if db <= -24 then
+        local t = math.max(0, math.min(1, (db + 48) / 24))
+        fg = lerp_rgb(green, yellow, t)
+      else
+        local t = math.max(0, math.min(1, (db + 24) / 6))
+        fg = lerp_rgb(yellow, red_c, t)
+      end
+      return { fg = fg, bg = 'NONE' }
+    end
+
     local function winbar_config(color)
       return {
         lualine_a = {},
         lualine_b = {},
         lualine_c = {
           buf_number(color),
+          dict_mic(color),
           file_name_winbar,
         },
         lualine_x = {},
@@ -290,6 +363,17 @@ return {
               padding = { left = 1, right = 1 },
               cond = function()
                 return utils.mem_usage() ~= ''
+              end,
+            },
+            {
+              -- live voice meter while <leader>cl dictation is running
+              voice_meter_text,
+              color = function()
+                return voice_meter_color(mode)
+              end,
+              padding = { left = 1, right = 1 },
+              cond = function()
+                return require('core.claude').dictation_state() ~= nil
               end,
             },
           },

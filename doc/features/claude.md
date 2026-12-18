@@ -15,12 +15,26 @@ everything is skipped when the `claude` executable isn't installed: no keymaps ,
 | `<leader>cac`                     | continue the cwd's last agy chat (`agy --continue`) , in a terminal buffer in the current window                                 |
 | `<leader>car`                     | resume an agy session in the cwd (`agy --resume`)                                                                                |
 | `<leader>cao`                     | open a new agy chat in the cwd                                                                                                   |
-| `<leader>fc`                      | pick an open claude or antigravity (`agy`) chat (with claude / agy icons) and show it. `<C-d>` deletes it (oil if last buffer)   |
+| `<leader>cm`                      | mark the current claude or agy chat buffer as the "main" chat (defaults to the first chat opened)                                |
+| `<leader>cl`                      | toggle live voice dictation to the current chat (or the main chat) in a small auto-growing float; press again to send            |
+| `<leader>cx`                      | cancel active voice dictation without sending                                                                                    |
+| `<leader>fc`                      | pick an open claude or antigravity (`agy`) chat (with claude / agy icons). `<C-d>` deletes it , `<C-s>` sets it as main          |
 | `<leader>fe` → `cc`/`cr`/`co`, `ac`/`ar`/`ao` | the same continue / resume / open in the picked folder for claude or agy. works from `:Marks` too                    |
 
 when claude started by the keymaps (or `:terminal claude`) quits cleanly , ex. `/exit` , its buffer is deleted the same way as `<C-d>` in `<leader>fc`: the window shows the alternate buffer , another one , or oil. a non zero exit keeps the buffer so the error can be read. claude started from a shell drops back to that shell instead.
 
 resume and continue only look at the cwd's chats. for another folder (or a marked one) , use `<leader>fe` → `cr`.
+
+## voice dictation & main chat
+
+one open chat buffer (claude or agy) is tracked as the **main** chat , defaulting to the first one opened. change it with `<leader>cm` in a chat buffer or `<C-s>` in `<leader>fc` (marked with `★`).
+
+`<leader>cl` toggles live voice dictation through `pw-record` and `whisperctl transcribe` ([claude/bin/nvim_dictate.py](../../claude/bin/nvim_dictate.py)):
+
+- if you're on a chat buffer , it targets that buffer; otherwise it targets the main chat buffer
+- if the target chat is visible in a window , an auto-growing floating window (capped at 15 lines) opens at the bottom of that chat window without taking focus , so you can keep scrolling and reading the chat while talking. if the target chat isn't visible , no float is shown
+- while dictating , a green-to-red dB voice meter (yellow at `-24 dB` , faint green square on silence) appears after the memory number in the statusline , and a mic icon appears next to `[bufnr]` in the target chat's winbar
+- press `<leader>cl` again to finish transcribing and send the text to the target chat , or `<leader>cx` to cancel and discard it
 
 ## restarting
 

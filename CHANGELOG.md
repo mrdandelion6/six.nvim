@@ -1,6 +1,7 @@
 # Change Log
 
 ### v3.3
+- **Chat voice dictation & main buffer**: `<leader>cm` (or `<C-s>` in `<leader>fc`) marks one Claude / AGY chat as main. `<leader>cl` toggles live voice dictation into a small auto-growing floating window (up to 15 lines) under the target chat without taking focus — press `<leader>cl` again to send or `<leader>cx` to cancel — with a statusline dB voice meter and winbar mic icon.
 - **Light mode**: `:Theme` (or wezterm's `ctrl+shift+o`) switches between the dark look and a light one for white backgrounds , with its own darker palette in `core/theme/light.lua`. Claude Code in a terminal follows along. See [doc/features/light_mode.md](doc/features/light_mode.md).
 - **AI chat integration (`<leader>c`)**: `<leader>cc` for Claude (`ccc` continue , `cco` new , `ccr` resume , `ccs` restart) and `<leader>ca` for AGY (`cac` continue , `cao` new , `car` resume) , plus `<leader>fe` actions (`cc`/`cr`/`co`, `ac`/`ar`/`ao`). `<leader>fc` picks an open chat with Claude / AGY icons , `<C-d>` deletes it. A new `nvim` skill lets claude see and change buffers , windows and run commands in the nvim it runs in. See [doc/features/claude.md](doc/features/claude.md).
 - **Terminal picker**: `<leader>ft` lists open terminals (not claude ones) by bufnr , cwd and what runs in them right now , most recently used first. `:TermName <name>` names a terminal , `<C-d>` deletes it.
