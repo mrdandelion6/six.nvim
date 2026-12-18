@@ -1,11 +1,14 @@
 # Change Log
 
-### v3.3
+### v3.4
+- **Antigravity chats**: `<leader>ca` runs antigravity's `agy` like `<leader>cc` runs claude (`cac` continue , `cao` new , `car` resume) , with `ac` / `ar` / `ao` in `<leader>fe`. `<leader>fc` lists both with their icons.
 - **Agents rename**: Everything Claude-only that now covers agy too is named for agents: `claude/` is `ai/` , `core/claude.lua` is `core/agents/` (with one entry per CLI in `clis.lua` and dictation in `dictate.lua`) , and the `nvim_claude` wrapper is `nvim_agent` , which `agy` goes through too.
-- **Editable dictation**: While dictating , `<CR>` in normal mode sends from any buffer , and `<leader>cl` moves into the float to edit the text before it's sent.
-- **Chat voice dictation & main buffer**: `<leader>cm` (or `<C-s>` in `<leader>fc`) marks one Claude / AGY chat as main. `<leader>cl` toggles live voice dictation into a small auto-growing floating window (up to 15 lines) under the target chat without taking focus — press `<leader>cl` again to send or `<leader>cx` to cancel — with a statusline dB voice meter and winbar mic icon.
+- **Chat voice dictation & main chat**: `<leader>cm` (or `<C-s>` in `<leader>fc`) marks one chat as main , and `<leader>cd` dictates to it in a small float with a statusline dB meter. `<CR>` sends from any buffer , `<leader>cd` again moves into the float to edit the text , `<leader>cx` cancels.
+- **Tool repos**: `<leader>gt` is `<leader>gl` for the tools you use , from `common_tool_checks` (an entry like `~/code/tools/*` takes every repo in the folder).
+
+### v3.3
 - **Light mode**: `:Theme` (or wezterm's `ctrl+shift+o`) switches between the dark look and a light one for white backgrounds , with its own darker palette in `core/theme/light.lua`. Claude Code in a terminal follows along. See [doc/features/light_mode.md](doc/features/light_mode.md).
-- **AI chat integration (`<leader>c`)**: `<leader>cc` for Claude (`ccc` continue , `cco` new , `ccr` resume , `ccs` restart) and `<leader>ca` for AGY (`cac` continue , `cao` new , `car` resume) , plus `<leader>fe` actions (`cc`/`cr`/`co`, `ac`/`ar`/`ao`). `<leader>fc` picks an open chat with Claude / AGY icons , `<C-d>` deletes it. A new `nvim` skill lets claude see and change buffers , windows and run commands in the nvim it runs in. See [doc/features/agents.md](doc/features/agents.md).
+- **Claude Code (`<leader>cc`)**: `ccc` continue , `cco` new , `ccr` resume , plus `<leader>fe` actions (`cc`/`cr`/`co`). `<leader>fc` picks an open claude chat , `<C-d>` deletes it. A new `nvim` skill lets claude see and change buffers , windows and run commands in the nvim it runs in. See [doc/features/agents.md](doc/features/agents.md).
 - **Terminal picker**: `<leader>ft` lists open terminals (not claude ones) by bufnr , cwd and what runs in them right now , most recently used first. `:TermName <name>` names a terminal , `<C-d>` deletes it.
 - **Claude restart**: `<leader>cs` in a claude buffer quits claude and resumes the same chat.
 - **Git repo checks**: `<leader>gl` lists your common repos (`common_git_checks`) with their state (ex. `[dirty ↑2]`) , grouped clean to dirty , and opens fugitive for one.

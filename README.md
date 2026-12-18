@@ -1,4 +1,4 @@
-# six.nvim ![Version](https://img.shields.io/badge/version-3.3-blue)
+# six.nvim ![Version](https://img.shields.io/badge/version-3.4-blue)
 
 welcome to my custom configuration for neovim. this configuration was originally forked from **kickstart.nvim** but has been greatly changed.
 
@@ -6,12 +6,11 @@ welcome to my custom configuration for neovim. this configuration was originally
 
 ## latest changes
 
-### v3.3
+### v3.4
 
-- **agents**: `<leader>ccc` / `<leader>cco` / `<leader>ccr` run claude in the cwd (`<leader>ca*` for antigravity's agy) , `<leader>fc` picks an open one. they can drive this nvim through the `nvim` skill. see [agents.md](doc/features/agents.md)
-- **terminal picker**: `<leader>ft` finds open terminals by bufnr , cwd and what runs in them. `:TermName` names one
-- **winbar**: buffer numbers in red before each name
-- **keymaps**: new `<leader>a` actions group (rename , code action , format , header / source) , find commands is `<leader>f:` , `<leader>fg` searches hidden files
+- **agents**: claude (`<leader>cc*`) and antigravity's agy (`<leader>ca*`) in terminal buffers , `<leader>fc` picks an open one. they can drive this nvim through the `nvim` skill. see [agents.md](doc/features/agents.md)
+- **voice dictation**: `<leader>cd` dictates to a chat in a float you can edit , `<CR>` sends it
+- **tool repos**: `<leader>gt` shows the git state of the tools you use , like `<leader>gl` does for your repos
 
 see more in [CHANGELOG.md](CHANGELOG.md)
 
