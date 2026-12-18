@@ -4,7 +4,9 @@
 -- helper (ai/bin/nvim_dictate.py) streams dB levels for the statusline
 -- meter and phrase transcripts into a scratch buffer. if the target chat is
 -- visible in a window , a small auto-growing float (max 15 lines) sits at the
--- bottom of that window without taking focus.
+-- bottom of that window without taking focus. the scratch buffer is a normal
+-- editable one: <leader>cl moves into the float to change the text , and what's
+-- in it when <CR> (normal mode , any buffer) sends is what the chat gets
 local M = {}
 
 local agents = function()
@@ -12,6 +14,7 @@ local agents = function()
 end
 
 local dict = nil
+local dict_ns = vim.api.nvim_create_namespace 'agent_dictate'
 
 -- needs whisperd (whisperctl) , PipeWire (pw-record) and python3. auto-detected
 -- so machines without whisperd don't get broken keymaps
@@ -71,6 +74,10 @@ local function update_dict_float()
     return
   end
   local twin = find_target_win(dict.target_buf)
+  -- chat not on screen: the window <leader>cl showed the float over , if any
+  if not twin and dict.anchor_win and vim.api.nvim_win_is_valid(dict.anchor_win) then
+    twin = dict.anchor_win
+  end
   if not twin then
     close_dict_float()
     return
@@ -121,46 +128,46 @@ local function update_dict_float()
     pcall(vim.api.nvim_win_set_config, dict.float_win, make_cfg(height))
   end
 
-  -- scroll float to the latest line without stealing focus
-  local lcount = vim.api.nvim_buf_line_count(dict.scratch_buf)
-  pcall(vim.api.nvim_win_set_cursor, dict.float_win, { lcount, 0 })
+  -- scroll float to the latest line without stealing focus , unless the
+  -- cursor is in it (editing the text)
+  if vim.api.nvim_get_current_win() ~= dict.float_win then
+    local lcount = vim.api.nvim_buf_line_count(dict.scratch_buf)
+    pcall(vim.api.nvim_win_set_cursor, dict.float_win, { lcount, 0 })
+  end
   dict.target_win = twin
 end
 
-local function render_dict_text()
+-- the phrase being heard sits at the end of the scratch buffer , from
+-- dict.tail_mark on. a new partial replaces only that part , so edits made
+-- before it stay. commit keeps the phrase and starts the next one after it
+local function set_dict_tail(text, commit)
   if not dict or not vim.api.nvim_buf_is_valid(dict.scratch_buf) then
     return
   end
-  local full = dict.committed
-  if dict.partial ~= '' then
-    full = full == '' and dict.partial or (full .. ' ' .. dict.partial)
+  local buf = dict.scratch_buf
+  local pos = vim.api.nvim_buf_get_extmark_by_id(buf, dict_ns, dict.tail_mark, {})
+  local row, col = pos[1], pos[2]
+  local function buf_end()
+    local last = vim.api.nvim_buf_line_count(buf) - 1
+    return last, #(vim.api.nvim_buf_get_lines(buf, last, last + 1, false)[1] or '')
   end
-  vim.api.nvim_buf_set_lines(dict.scratch_buf, 0, -1, false, { full })
-  update_dict_float()
-end
-
-local function update_dict_partial(text)
-  if not dict then
-    return
-  end
+  local last, last_col = buf_end()
   text = vim.trim(text or '')
-  if text == '' then
-    return
-  end
-  dict.partial = text
-  render_dict_text()
-end
-
-local function commit_dict_text(text)
-  if not dict then
-    return
-  end
-  text = vim.trim(text or '')
+  local lines = { '' }
   if text ~= '' then
-    dict.committed = dict.committed == '' and text or (dict.committed .. ' ' .. text)
+    local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ''
+    -- a space after the text before it , unless that ends a line or in a space
+    local sep = (col > 0 and line:sub(col, col):match '%S') and ' ' or ''
+    lines = vim.split(sep .. text, '\n')
   end
-  dict.partial = ''
-  render_dict_text()
+  vim.api.nvim_buf_set_text(buf, row, col, last, last_col, lines)
+  -- the mark has right gravity , so text typed at it pushes it on and is kept.
+  -- that means it moved past the partial just put in: put it back
+  if commit then
+    row, col = buf_end()
+  end
+  vim.api.nvim_buf_set_extmark(buf, dict_ns, row, col, { id = dict.tail_mark })
+  update_dict_float()
 end
 
 local function send_to_chat(buf, text)
@@ -199,8 +206,21 @@ local function cleanup_dict()
   if d.augroup then
     pcall(vim.api.nvim_del_augroup_by_id, d.augroup)
   end
+  -- give <CR> back: the global map from before dictation , if there was one
+  pcall(vim.keymap.del, 'n', '<CR>')
+  if d.saved_cr and not vim.tbl_isempty(d.saved_cr) then
+    pcall(vim.fn.mapset, d.saved_cr)
+  end
+  local was_in = d.float_win and vim.api.nvim_get_current_win() == d.float_win
   if d.float_win and vim.api.nvim_win_is_valid(d.float_win) then
     pcall(vim.api.nvim_win_close, d.float_win, true)
+  end
+  -- sent while editing in the float: back to where <leader>cl came from
+  if was_in then
+    vim.cmd.stopinsert()
+    if d.prev_win and vim.api.nvim_win_is_valid(d.prev_win) then
+      vim.api.nvim_set_current_win(d.prev_win)
+    end
   end
   if d.scratch_buf and vim.api.nvim_buf_is_valid(d.scratch_buf) then
     pcall(vim.api.nvim_buf_delete, d.scratch_buf, { force = true })
@@ -223,30 +243,60 @@ local function finish_dict_and_send()
   end
 end
 
--- toggle voice dictation (<leader>cl): first press starts listening to the
--- current chat buffer (or the main chat buffer if not on one) , second press
--- stops , finishes transcribing , and sends the text to that chat
+-- <leader>cl while dictating: into the float to edit the text , and back out
+-- on the next press. with the chat not on screen there's no float yet , so it
+-- opens over the current window
+local function toggle_dict_focus()
+  local fwin = dict.float_win
+  if fwin and vim.api.nvim_win_is_valid(fwin) and vim.api.nvim_get_current_win() == fwin then
+    vim.cmd.stopinsert()
+    if dict.prev_win and vim.api.nvim_win_is_valid(dict.prev_win) then
+      vim.api.nvim_set_current_win(dict.prev_win)
+    else
+      vim.cmd.wincmd 'p'
+    end
+    return
+  end
+  if not (fwin and vim.api.nvim_win_is_valid(fwin)) then
+    dict.anchor_win = vim.api.nvim_get_current_win()
+    update_dict_float()
+  end
+  if dict.float_win and vim.api.nvim_win_is_valid(dict.float_win) then
+    dict.prev_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_set_current_win(dict.float_win)
+  end
+end
+
+-- stop listening , finish transcribing , and send what's in the float to the
+-- chat. <CR> in normal mode while dictating , from any buffer
+function M.send()
+  if not dict or dict.state == 'transcribing' then
+    return
+  end
+  dict.state = 'transcribing'
+  update_dict_float()
+  refresh_bars()
+  pcall(vim.fn.chansend, dict.job, 'stop\n')
+  local t = vim.uv.new_timer()
+  dict.stop_timer = t
+  t:start(
+    6000,
+    0,
+    vim.schedule_wrap(function()
+      if dict and dict.stop_timer == t then
+        pcall(vim.fn.jobstop, dict.job)
+        finish_dict_and_send()
+      end
+    end)
+  )
+end
+
+-- voice dictation (<leader>cl): starts listening for the current chat buffer
+-- (or the main chat buffer if not on one). pressed again while it runs , it
+-- moves into the float to edit the text (toggle_dict_focus). <CR> sends
 function M.listen()
   if dict then
-    if dict.state == 'transcribing' then
-      return
-    end
-    dict.state = 'transcribing'
-    update_dict_float()
-    refresh_bars()
-    pcall(vim.fn.chansend, dict.job, 'stop\n')
-    local t = vim.uv.new_timer()
-    dict.stop_timer = t
-    t:start(
-      6000,
-      0,
-      vim.schedule_wrap(function()
-        if dict and dict.stop_timer == t then
-          pcall(vim.fn.jobstop, dict.job)
-          finish_dict_and_send()
-        end
-      end)
-    )
+    toggle_dict_focus()
     return
   end
 
@@ -267,7 +317,9 @@ function M.listen()
   local script = vim.fs.joinpath(vim.fn.stdpath 'config', 'ai', 'bin', 'nvim_dictate.py')
   local sbuf = vim.api.nvim_create_buf(false, true)
   vim.bo[sbuf].buftype = 'nofile'
-  vim.bo[sbuf].bufhidden = 'wipe'
+  -- hide , not wipe: the float closes when the chat leaves the screen , and the
+  -- text has to outlive that. cleanup_dict deletes it
+  vim.bo[sbuf].bufhidden = 'hide'
   vim.bo[sbuf].swapfile = false
   vim.bo[sbuf].filetype = 'markdown'
 
@@ -279,10 +331,13 @@ function M.listen()
     silent = true,
     target_buf = target,
     scratch_buf = sbuf,
-    committed = '',
-    partial = '',
+    tail_mark = vim.api.nvim_buf_set_extmark(sbuf, dict_ns, 0, 0, {}),
     float_win = nil,
     target_win = nil,
+    anchor_win = nil,
+    prev_win = nil,
+    -- the global normal <CR> map , put back by cleanup_dict
+    saved_cr = vim.fn.maparg('<CR>', 'n', false, true),
     augroup = group,
     job = nil,
     anim_timer = nil,
@@ -316,6 +371,17 @@ function M.listen()
       end
     end)
   )
+
+  -- <CR> in normal mode sends , from any buffer. buffer-local <CR> maps (oil ,
+  -- quickfix , fugitive) still win in their own buffers
+  vim.keymap.set('n', '<CR>', M.send, { desc = 'Send voice dictation' })
+  vim.keymap.set('n', '<CR>', M.send, { buffer = sbuf, desc = 'Send voice dictation' })
+  -- in the float's insert mode too , <S-CR> for a new line instead
+  vim.keymap.set('i', '<CR>', function()
+    vim.cmd.stopinsert()
+    M.send()
+  end, { buffer = sbuf, desc = 'Send voice dictation' })
+  vim.keymap.set('i', '<S-CR>', '<CR>', { buffer = sbuf, noremap = true, desc = 'New line' })
 
   update_dict_float()
 
@@ -354,9 +420,11 @@ function M.listen()
               dict.target_db = tonumber(msg.db) or -48
               dict.silent = msg.silent == true
             elseif msg.type == 'partial' then
-              update_dict_partial(msg.text)
+              if vim.trim(msg.text or '') ~= '' then
+                set_dict_tail(msg.text)
+              end
             elseif msg.type == 'commit' or msg.type == 'text' then
-              commit_dict_text(msg.text)
+              set_dict_tail(msg.text, true)
             elseif msg.type == 'error' then
               vim.notify('Dictation: ' .. tostring(msg.message), vim.log.levels.WARN)
             elseif msg.type == 'done' then

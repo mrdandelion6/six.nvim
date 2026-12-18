@@ -16,7 +16,8 @@ each CLI's keymaps and `<leader>fe` entries are only made when it's installed. w
 | `<leader>car`                     | resume an agy session in the cwd (`agy --resume`)                                                                                |
 | `<leader>cao`                     | open a new agy chat in the cwd                                                                                                   |
 | `<leader>cm`                      | mark the current claude or agy chat buffer as the "main" chat (defaults to the first chat opened)                                |
-| `<leader>cl`                      | toggle live voice dictation to the current chat (or the main chat) in a small auto-growing float; press again to send            |
+| `<leader>cl`                      | start voice dictation to the current chat (or the main chat) in a small auto-growing float; again to move in and edit the text   |
+| `<CR>` (normal , while dictating) | send the dictation , from any buffer                                                                                             |
 | `<leader>cx`                      | cancel active voice dictation without sending                                                                                    |
 | `<leader>fc`                      | pick an open claude or antigravity (`agy`) chat (with claude / agy icons). `<C-d>` deletes it , `<C-s>` sets it as main          |
 | `<leader>fe` → `cc`/`cr`/`co`, `ac`/`ar`/`ao` | the same continue / resume / open in the picked folder for claude or agy. works from `:Marks` too                    |
@@ -31,12 +32,13 @@ optional (linux only) , auto-detected from `whisperctl` (whisperd) , `pw-record`
 
 one open chat buffer (claude or agy) is tracked as the **main** chat , defaulting to the first one opened. change it with `<leader>cm` in a chat buffer or `<C-s>` in `<leader>fc` (marked with `★`).
 
-`<leader>cl` toggles live voice dictation through `pw-record` and `whisperctl transcribe` ([ai/bin/nvim_dictate.py](../../ai/bin/nvim_dictate.py)):
+`<leader>cl` starts live voice dictation through `pw-record` and `whisperctl transcribe` ([ai/bin/nvim_dictate.py](../../ai/bin/nvim_dictate.py)):
 
 - if you're on a chat buffer , it targets that buffer; otherwise it targets the main chat buffer
-- if the target chat is visible in a window , an auto-growing floating window (capped at 15 lines) opens at the bottom of that chat window without taking focus , so you can keep scrolling and reading the chat while talking. if the target chat isn't visible , no float is shown
+- if the target chat is visible in a window , an auto-growing floating window (capped at 15 lines) opens at the bottom of that chat window without taking focus , so you can keep scrolling and reading the chat while talking. if the target chat isn't visible , no float is shown until you press `<leader>cl` again
 - while dictating , a green-to-red dB voice meter (yellow at `-24 dB` , faint green square on silence) appears after the memory number in the statusline , and a mic icon appears next to `[bufnr]` in the target chat's winbar
-- press `<leader>cl` again to finish transcribing and send the text to the target chat , or `<leader>cx` to cancel and discard it
+- `<CR>` in normal mode , from any buffer , finishes transcribing and sends the text to the target chat. buffer-local `<CR>` maps (oil , quickfix , fugitive) still win in their own buffers. `<leader>cx` cancels and discards it. once dictation ends , `<CR>` goes back to what it was
+- press `<leader>cl` again to move into the float (opening it over the current window if the chat isn't visible). it's a normal buffer: edit the text any way you like , and what's in it is what gets sent. `<CR>` sends from insert mode there too , `<S-CR>` adds a new line. dictation keeps going while you edit: each new phrase is added at the end , and only the phrase still being heard there gets replaced as whisper refines it. `<leader>cl` in the float goes back to the window you came from
 
 ## restarting
 
