@@ -8,5 +8,10 @@
     "render_markdown_images": false,
     "keyboard_layout_path": "~/.config/editor/layout",
     "suppress_link_warnings": {},
-    "common_git_checks": ["~/.claude", "~/.dotfiles", { "path": "~/.winfiles", "os": "windows" }]
+    "common_git_checks": [
+        "~/.claude",
+        "~/.ai",
+        "~/.dotfiles",
+        { "path": "~/.winfiles", "os": "windows" }
+    ]
 }
