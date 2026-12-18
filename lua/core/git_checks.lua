@@ -6,6 +6,8 @@
 -- <C-r> checks them all again. the rows are grouped by state , clean at the top.
 -- the repos come from common_git_checks in .localsettings.json , plus this config's own
 -- repo and notes_path. paths that aren't a git repo are left out without a word.
+-- <leader>gt is the same picker for the tools I use (common_tool_checks , nothing by
+-- default). an entry ending in /* means every repo right inside that folder.
 -- see doc/features/local_settings.md#common_git_checks
 local M = {}
 
@@ -21,17 +23,41 @@ local defaults = {
 -- a fetch that hangs (no network , a remote asking for a password) gives up after this
 local fetch_timeout = 15000
 
--- the paths to check , in order: this config , notes_path , then common_git_checks.
--- an entry is a path or { path = ... , os = 'windows' | 'linux' | 'mac' } for one os only
-local function paths()
-  local settings = vim.g.local_settings or {}
-  local list = { vim.fn.stdpath 'config' }
-  if type(settings.notes_path) == 'string' and settings.notes_path ~= '' then
-    table.insert(list, settings.notes_path)
+-- the two lists: 'repos' (<leader>gl) and 'tools' (<leader>gt)
+local lists = {
+  repos = { setting = 'common_git_checks', defaults = defaults, title = ' Git Repos ' },
+  tools = { setting = 'common_tool_checks', defaults = {}, title = ' Git Tools ' },
+}
+
+-- "<folder>/*": the folders right inside <folder> that are git repos , by name
+local function repos_in(folder)
+  local found = {}
+  for name, kind in vim.fs.dir(folder) do
+    local dir = folder .. '/' .. name
+    if kind == 'directory' and vim.uv.fs_stat(dir .. '/.git') then
+      table.insert(found, dir)
+    end
   end
-  local entries = settings.common_git_checks
+  table.sort(found)
+  return found
+end
+
+-- the paths to check , in order. for 'repos': this config , notes_path , then
+-- common_git_checks. for 'tools': common_tool_checks. an entry is a path or
+-- { path = ... , os = 'windows' | 'linux' | 'mac' } for one os only
+local function paths(which)
+  local spec = lists[which or 'repos']
+  local settings = vim.g.local_settings or {}
+  local list = {}
+  if spec == lists.repos then
+    table.insert(list, vim.fn.stdpath 'config')
+    if type(settings.notes_path) == 'string' and settings.notes_path ~= '' then
+      table.insert(list, settings.notes_path)
+    end
+  end
+  local entries = settings[spec.setting]
   if type(entries) ~= 'table' then
-    entries = defaults
+    entries = spec.defaults
   end
   for _, entry in ipairs(entries) do
     if type(entry) == 'string' then
@@ -42,10 +68,16 @@ local function paths()
       end
     end
   end
-  for i, path in ipairs(list) do
-    list[i] = vim.fs.normalize(vim.fn.expand(path))
+  local out = {}
+  for _, path in ipairs(list) do
+    local folder = path:match '^(.*)/%*$'
+    if folder then
+      vim.list_extend(out, repos_in(vim.fs.normalize(vim.fn.expand(folder))))
+    else
+      table.insert(out, vim.fs.normalize(vim.fn.expand(path)))
+    end
   end
-  return list
+  return out
 end
 
 -- git in `dir` , without asking for anything on a terminal
@@ -320,12 +352,14 @@ local function fetching(port)
   end
 end
 
-function M.pick()
+-- `which`: 'repos' (default , <leader>gl) or 'tools' (<leader>gt)
+function M.pick(which)
+  which = which or 'repos'
   -- the rows of the last listing , by their plain text , to find the picked repo
   local by_line = {}
   local port = free_port()
   require('fzf-lua').fzf_exec(function(cb)
-    local list = paths()
+    local list = paths(which)
     local results, pending = {}, #list
     local done_fetching = fetching(port)
     -- once every repo is checked , list them in order. a repo found twice (a path
@@ -364,7 +398,7 @@ function M.pick()
     end
   end, {
     prompt = '> ',
-    winopts = { title = ' Git Repos ', height = 0.4, width = 0.7 },
+    winopts = { title = lists[which].title, height = 0.4, width = 0.7 },
     previewer = false,
     headers = false,
     fzf_opts = {

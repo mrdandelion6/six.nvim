@@ -13,5 +13,6 @@
         "~/.ai",
         "~/.dotfiles",
         { "path": "~/.winfiles", "os": "windows" }
-    ]
+    ],
+    "common_tool_checks": ["~/code/tools/*"]
 }

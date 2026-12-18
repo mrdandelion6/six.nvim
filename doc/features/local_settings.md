@@ -15,7 +15,8 @@ the first time you run `nvim` , it's generated from [.localsettings_template.jso
     "render_markdown_images": false,
     "keyboard_layout_path": "~/.config/editor/layout",
     "suppress_link_warnings": {},
-    "common_git_checks": ["~/.claude", "~/.dotfiles", { "path": "~/.winfiles", "os": "windows" }]
+    "common_git_checks": ["~/.claude", "~/.dotfiles", { "path": "~/.winfiles", "os": "windows" }],
+    "common_tool_checks": ["~/code/tools/*"]
 }
 ```
 
@@ -47,6 +48,10 @@ the rows are grouped by state: clean repos at the top , then clean ones with `�
 every repo is fetched first (in parallel , up to 15s each) , so `↑` / `↓` are up to date. a fetch that fails (no network) says `fetch failed` and shows what's known locally. `<CR>` opens the repo's fugitive status (`:G`) , `<C-r>` checks them all again.
 
 an entry is a path (`~` and `$VAR` work) , or `{ "path": ... , "os": "windows" }` to list it on one os only (`windows` , `linux` or `mac`). this config's own repo and `notes_path` are always listed first. a path that doesn't exist or isn't a git repo is left out without a warning. without the field , the defaults above are used.
+
+### common_tool_checks
+
+the same picker for the tools you use , on `<leader>gt` (titled "Git Tools"). entries work like `common_git_checks` , and one ending in `/*` (ex. `"~/code/tools/*"`) lists every git repo right inside that folder , so a tool cloned there shows up on its own. this config and `notes_path` aren't added here. without the field the list is empty.
 
 ### exclude_autoformat
 

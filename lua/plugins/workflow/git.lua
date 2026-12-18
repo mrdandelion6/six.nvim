@@ -77,6 +77,13 @@ return {
         end,
         desc = 'git [l]ist my repos and their state',
       },
+      {
+        '<leader>gt',
+        function()
+          require('core.git_checks').pick 'tools'
+        end,
+        desc = 'git list my [t]ools and their state',
+      },
     },
     init = function()
       -- open the :G status split 10 lines tall (same as :Hr 10). only once per
