@@ -93,6 +93,32 @@ vim.schedule(function()
   local before = messages()
   local ok, err = pcall(function()
     if cmd == 'plugin' then
+      -- lualine creates libuv refresh timers at module load time and never
+      -- stops them on unload , so reloading it leaves the old instance fighting
+      -- the new one (ex. flashing winbar labels). stop its timers first.
+      if name == 'lualine.nvim' and type(package.loaded.lualine) == 'table' then
+        local ll = package.loaded.lualine
+        pcall(ll.hide)
+        if type(ll.refresh) == 'function' then
+          local i = 1
+          while true do
+            local k, v = debug.getupvalue(ll.refresh, i)
+            if not k then
+              break
+            end
+            if k == 'timers' and type(v) == 'table' then
+              for _, t in pairs(v) do
+                if type(t) == 'userdata' then
+                  pcall(vim.uv.timer_stop, t)
+                  pcall(vim.uv.close, t)
+                end
+              end
+              break
+            end
+            i = i + 1
+          end
+        end
+      end
       require('lazy.core.loader').reload(name)
       return
     end
