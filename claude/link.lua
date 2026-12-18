@@ -8,12 +8,19 @@
 -- with claude installed but no ~/.claude (or $CLAUDE_CONFIG_DIR) yet , the skills are
 -- skipped with a warning. :SuppressLinkWarning claude/<id> in nvim hides one for good
 local function links(env)
-  if vim.fn.executable 'claude' == 0 then
+  local has_claude = vim.fn.executable 'claude' == 1
+  local has_agy = vim.fn.executable 'agy' == 1
+  if not has_claude and not has_agy then
     return {}
   end
-  local dir = vim.env.CLAUDE_CONFIG_DIR
-  if dir == nil or dir == '' then
-    dir = vim.fs.joinpath(env.home, '.claude')
+  local ai_dir = vim.fs.joinpath(env.home, '.ai')
+  local skills_root = ai_dir
+  if vim.fn.isdirectory(ai_dir) == 0 then
+    local dir = vim.env.CLAUDE_CONFIG_DIR
+    if dir == nil or dir == '' then
+      dir = vim.fs.joinpath(env.home, '.claude')
+    end
+    skills_root = dir
   end
   local list = {}
   for _, skill in ipairs { 'nvim', 'nvim-config' } do
@@ -21,17 +28,19 @@ local function links(env)
       group = 'claude',
       id = 'skills/' .. skill,
       src = env.repo('claude', 'skills', skill),
-      dest = vim.fs.joinpath(dir, 'skills', skill),
-      needs = dir,
+      dest = vim.fs.joinpath(skills_root, 'skills', skill),
+      needs = skills_root,
     })
   end
   -- the claude wrapper , see doc/features/claude.md
-  table.insert(list, {
-    group = 'claude',
-    id = 'bin/nvim_claude',
-    src = env.repo('shell', 'bin', 'nvim_claude'),
-    dest = vim.fs.joinpath(env.home, '.local', 'bin', 'nvim_claude'),
-  })
+  if has_claude then
+    table.insert(list, {
+      group = 'claude',
+      id = 'bin/nvim_claude',
+      src = env.repo('shell', 'bin', 'nvim_claude'),
+      dest = vim.fs.joinpath(env.home, '.local', 'bin', 'nvim_claude'),
+    })
+  end
   return list
 end
 

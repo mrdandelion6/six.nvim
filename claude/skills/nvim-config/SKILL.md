@@ -66,9 +66,9 @@ restart. Do it after the change is tested, every time it's possible (user, 2026-
 2. **Apply it** with the script. It runs nvim headless and talks to `$NVIM` over rpc:
 
    ```bash
-   timeout 60 nvim --headless -l ~/.claude/skills/nvim-config/scripts/apply.lua core git_checks
-   timeout 60 nvim --headless -l ~/.claude/skills/nvim-config/scripts/apply.lua plugin fzf-lua
-   timeout 60 nvim --headless -l ~/.claude/skills/nvim-config/scripts/apply.lua unstick
+   timeout 60 nvim --headless -l ~/.ai/skills/nvim-config/scripts/apply.lua core git_checks
+   timeout 60 nvim --headless -l ~/.ai/skills/nvim-config/scripts/apply.lua plugin fzf-lua
+   timeout 60 nvim --headless -l ~/.ai/skills/nvim-config/scripts/apply.lua unstick
    ```
 
    - `core <module>` reloads `lua/core/<module>.lua` (clears `package.loaded`, requires it

@@ -12,9 +12,9 @@ You're running in a terminal buffer inside the Neovim the user is working in rig
 Use the helper in this skill's folder. It sends the code to `$NVIM`, runs it, and prints whatever it returns (strings as they are, anything else through `vim.inspect`):
 
 ```bash
-bash ~/.claude/skills/nvim/scripts/nvim-lua 'return vim.api.nvim_get_current_buf()'
+bash ~/.ai/skills/nvim/scripts/nvim-lua 'return vim.api.nvim_get_current_buf()'
 
-bash ~/.claude/skills/nvim/scripts/nvim-lua <<'EOF'
+bash ~/.ai/skills/nvim/scripts/nvim-lua <<'EOF'
 local out = {}
 for _, w in ipairs(vim.api.nvim_list_wins()) do
   local b = vim.api.nvim_win_get_buf(w)
@@ -31,7 +31,7 @@ EOF
 
 ## Rules
 
-- **Stuck on a prompt:** if `nvim-lua` says nvim didn't answer, it's usually waiting on a "Press ENTER" prompt. `timeout 60 nvim --headless -l ~/.claude/skills/nvim-config/scripts/apply.lua unstick` presses Enter only if that's what it is. Don't send keys blind.
+- **Stuck on a prompt:** if `nvim-lua` says nvim didn't answer, it's usually waiting on a "Press ENTER" prompt. `timeout 60 nvim --headless -l ~/.ai/skills/nvim-config/scripts/apply.lua unstick` presses Enter only if that's what it is. Don't send keys blind.
 - **Don't take the user's focus.** They're working in another window while you run. Don't change the current window, mode or cursor unless they ask. To act on another window, pass its id to `nvim_win_set_buf` and similar functions, or wrap the change in `vim.api.nvim_win_call(win, fn)`.
 - **Nothing that waits for input.** `vim.fn.input`, `confirm`, `:s///c`, `:!cmd` and a long message's "Press ENTER" prompt all block nvim, and your call with it. Use `vim.notify` to tell the user something.
 - **Editing files:** if a file's buffer has no unsaved changes (`vim.bo[b].modified == false`), edit the file on disk with your normal tools. Their config reloads changed files on its own (`:checktime`). If the buffer has unsaved changes, editing the file on disk would conflict with them, so change the buffer with `vim.api.nvim_buf_set_lines` or `nvim_buf_set_text` instead, and don't save it unless they ask.

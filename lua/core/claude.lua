@@ -4,7 +4,7 @@
 -- autocmd or skill link is made.
 -- the instances started here know they're inside this nvim: their system prompt
 -- says so , $CLAUDE_NVIM_BUF is their own terminal buffer , and the `nvim`
--- skill (claude/skills/nvim , linked into ~/.claude/skills by core/links.lua) shows them how to
+-- skill (claude/skills/nvim , linked into ~/.ai/skills by core/links.lua) shows them how to
 -- drive it through $NVIM. see doc/features/claude.md
 local M = {}
 

@@ -1,6 +1,6 @@
 -- LINKS:
 -- files and folders from this repo that other programs read from their own
--- folders (ex. the nvim skill in ~/.claude/skills). they're linked there on
+-- folders (ex. the nvim skill in ~/.ai/skills). they're linked there on
 -- startup , so they're tracked in this repo only (the other repos gitignore
 -- them). each folder lists its own links in <folder>/link.lua (shell/ , claude/) ,
 -- which also runs by hand or from install/bootstrap: nvim -l shell/link.lua.
