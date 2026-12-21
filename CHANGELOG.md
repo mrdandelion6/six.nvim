@@ -2,6 +2,7 @@
 
 ### v3.4
 - **Antigravity chats**: `<leader>ca` runs antigravity's `agy` like `<leader>cc` runs claude (`cac` continue , `cao` new , `car` resume) , with `ac` / `ar` / `ao` in `<leader>fe`. `<leader>fc` lists both with their icons.
+- **Sudo saves**: Files you can read but not write (ex. `/etc/fstab`) open through [vim-suda](https://github.com/lambdalisue/vim-suda) , so `:w` asks for your sudo password and saves with `sudo tee`. Nvim itself never runs as root.
 - **Agents rename**: Everything Claude-only that now covers agy too is named for agents: `claude/` is `ai/` , `core/claude.lua` is `core/agents/` (with one entry per CLI in `clis.lua` and dictation in `dictate.lua`) , and the `nvim_claude` wrapper is `nvim_agent` , which `agy` goes through too.
 - **Chat voice dictation & main chat**: `<leader>cm` (or `<C-s>` in `<leader>fc`) marks one chat as main , and `<leader>cd` dictates to it in a small float with a statusline dB meter. `<CR>` sends from any buffer , `<leader>cd` again moves into the float to edit the text , `<leader>cx` cancels.
 - **Tool repos**: `<leader>gt` is `<leader>gl` for the tools you use , from `common_tool_checks` (an entry like `~/code/tools/*` takes every repo in the folder).
