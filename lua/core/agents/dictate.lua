@@ -1,5 +1,5 @@
 -- AGENT DICTATION:
--- voice dictation to a chat buffer (<leader>cd / <leader>cx , set up in
+-- voice dictation to a chat buffer (<leader>cd / cx / cxx , set up in
 -- core/agents). linux only , see M.available. while active , a live
 -- helper (ai/bin/nvim_dictate.py) streams dB levels for the statusline
 -- meter and phrase transcripts into a scratch buffer. if the target chat is
@@ -47,6 +47,17 @@ function M.target()
   return dict and dict.target_buf or nil
 end
 
+-- for the float's title and the target chat's winbar
+function M.icon()
+  local state = dict and dict.state
+  if state == 'transcribing' then
+    return '…'
+  elseif state == 'paused' then
+    return vim.g.have_nerd_font and '\u{f03e4}' or '(paused)'
+  end
+  return vim.g.have_nerd_font and '󰍬' or '(mic)'
+end
+
 local function find_target_win(buf)
   if not (buf and vim.api.nvim_buf_is_valid(buf)) then
     return nil
@@ -90,9 +101,7 @@ local function update_dict_float()
   local stl_row = vim.o.lines - vim.o.cmdheight - 1
   -- last row inside twin , strictly above the global statusline
   local bottom_row = math.min(tpos[1] + th - 1, stl_row - 1)
-  local icon = dict.state == 'transcribing' and '…'
-    or (vim.g.have_nerd_font and '󰍬' or '(mic)')
-  local title = { { ' [' .. dict.target_buf .. '] ' .. icon .. ' ', 'AgentDictateTitle' } }
+  local title = { { ' [' .. dict.target_buf .. '] ' .. M.icon() .. ' ', 'AgentDictateTitle' } }
 
   local function make_cfg(h)
     return {
@@ -454,7 +463,62 @@ function M.listen()
   refresh_bars()
 end
 
--- cancel active dictation (<leader>cx) without sending anything
+-- pause dictation , or resume it. the helper closes the mic while paused , and
+-- the text so far stays in the float. <CR> still sends it
+local function toggle_pause()
+  if dict.state == 'transcribing' or not dict.job then
+    return
+  end
+  local pause = dict.state ~= 'paused'
+  dict.state = pause and 'paused' or 'recording'
+  dict.target_db, dict.display_db, dict.silent = -48, -48, true
+  pcall(vim.fn.chansend, dict.job, pause and 'pause\n' or 'resume\n')
+  update_dict_float()
+  refresh_bars()
+end
+
+-- <leader>cx: pause / resume right away , and cancel if another x comes within
+-- timeoutlen (<leader>cxx). that x is a short-lived map in the current buffer , not
+-- a real <leader>cxx one: that would make every pause wait for timeoutlen ,
+-- and which-key waits for a next key forever when <leader>cx is typed slowly
+local disarm_cancel = nil
+function M.pause_or_cancel()
+  if not dict then
+    return
+  end
+  -- <leader>cx twice in a row: drop the first one's x map before saving x again
+  if disarm_cancel then
+    disarm_cancel()
+  end
+  toggle_pause()
+  local buf = vim.api.nvim_get_current_buf()
+  local saved = vim.fn.maparg('x', 'n', false, true)
+  local armed = true
+  local function disarm()
+    if not armed then
+      return
+    end
+    armed = false
+    disarm_cancel = nil
+    if not vim.api.nvim_buf_is_valid(buf) then
+      return
+    end
+    pcall(vim.keymap.del, 'n', 'x', { buffer = buf })
+    if saved.buffer == 1 then
+      vim.api.nvim_buf_call(buf, function()
+        vim.fn.mapset(saved)
+      end)
+    end
+  end
+  disarm_cancel = disarm
+  vim.keymap.set('n', 'x', function()
+    disarm()
+    M.cancel()
+  end, { buffer = buf, nowait = true, desc = 'Cancel voice dictation' })
+  vim.defer_fn(disarm, vim.o.timeoutlen)
+end
+
+-- cancel active dictation (<leader>cxx) without sending anything
 function M.cancel()
   if not dict then
     return

@@ -18,7 +18,8 @@ each CLI's keymaps and `<leader>fe` entries are only made when it's installed. w
 | `<leader>cm`                      | mark the current claude or agy chat buffer as the "main" chat (defaults to the first chat opened)                                |
 | `<leader>cd`                      | start voice dictation to the current chat (or the main chat) in a small auto-growing float; again to move in and edit the text   |
 | `<CR>` (normal , while dictating) | send the dictation , from any buffer                                                                                             |
-| `<leader>cx`                      | cancel active voice dictation without sending                                                                                    |
+| `<leader>cx`                      | pause voice dictation , again to resume                                                                                          |
+| `<leader>cxx`                     | cancel voice dictation without sending (the second `x` within `timeoutlen` , 300ms)                                              |
 | `<leader>fc`                      | pick an open claude or antigravity (`agy`) chat (with claude / agy icons). `<C-d>` deletes it , `<C-s>` sets it as main          |
 | `<leader>fe` → `cc`/`cr`/`co`, `ac`/`ar`/`ao` | the same continue / resume / open in the picked folder for claude or agy. works from `:Marks` too                    |
 
@@ -37,9 +38,10 @@ one open chat buffer (claude or agy) is tracked as the **main** chat , defaultin
 - if you're on a chat buffer , it targets that buffer; otherwise it targets the main chat buffer
 - if the target chat is visible in a window , an auto-growing floating window (capped at 15 lines) opens at the bottom of that chat window without taking focus , so you can keep scrolling and reading the chat while talking. if the target chat isn't visible , no float is shown until you press `<leader>cd` again
 - while dictating , a green-to-red dB voice meter (yellow at `-24 dB` , faint green square on silence) appears after the memory number in the statusline , and a mic icon appears next to `[bufnr]` in the target chat's winbar
-- `<CR>` in normal mode , from any buffer , finishes transcribing and sends the text to the target chat. buffer-local `<CR>` maps (oil , quickfix , fugitive) still win in their own buffers. `<leader>cx` cancels and discards it. once dictation ends , `<CR>` goes back to what it was
+- `<CR>` in normal mode , from any buffer , finishes transcribing and sends the text to the target chat. buffer-local `<CR>` maps (oil , quickfix , fugitive) still win in their own buffers. once dictation ends , `<CR>` goes back to what it was
+- `<leader>cx` pauses right away: the mic is closed , the text so far stays , and a pause icon replaces the mic and the meter. `<leader>cx` again resumes , `<CR>` sends without resuming. a second `x` within `timeoutlen` (`<leader>cxx`) cancels and discards it , paused or not
 - press `<leader>cd` again to move into the float (opening it over the current window if the chat isn't visible). it's a normal buffer: edit the text any way you like , and what's in it is what gets sent. `<CR>` sends from insert mode there too , `<S-CR>` adds a new line. dictation keeps going while you edit: new text is added at the end , and only what whisper is still refining there gets replaced. that part is settled after a 2 second pause (or a shorter one once it is about 12 seconds long) , so pause before editing the last thing you said. `<leader>cd` in the float goes back to the window you came from
-- the "Hey Bonnie" / "Hey Clyde" listener (whisper-agent) lets go of the mic while you dictate
+- the "Hey Bonnie" / "Hey Clyde" listener (whisper-agent) lets go of the mic while you dictate , paused or not
 - names it keeps getting wrong go in `vocabulary` in `~/.config/whisperd/config`
 
 ## restarting

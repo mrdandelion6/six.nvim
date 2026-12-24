@@ -157,11 +157,11 @@ return {
       }
     end
 
-    -- mic icon next to [bufnr] while <leader>cd is dictating to this chat buffer
+    -- mic (or pause) icon next to [bufnr] while <leader>cd is dictating to this chat buffer
     local function dict_mic(color)
       return {
         function()
-          return vim.g.have_nerd_font and '󰍬' or '(mic)'
+          return require('core.agents.dictate').icon()
         end,
         cond = function()
           return require('core.agents.dictate').target() == vim.api.nvim_get_current_buf()
@@ -191,6 +191,9 @@ return {
       if st.state == 'transcribing' then
         return '…'
       end
+      if st.state == 'paused' then
+        return require('core.agents.dictate').icon()
+      end
       local glyph = has_meter_font and '\u{e0f8}' or '▅'
       if st.silent then
         return glyph
@@ -208,7 +211,7 @@ return {
         return { fg = '#6c7086', bg = 'NONE' }
       end
       local light = mode == 'light'
-      if st.state == 'transcribing' then
+      if st.state == 'transcribing' or st.state == 'paused' then
         return { fg = light and '#b58900' or '#facc15', bg = 'NONE' }
       end
       if st.silent then

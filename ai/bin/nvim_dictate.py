@@ -3,7 +3,7 @@
 
 Streams 16 kHz mono s16 PCM from PipeWire (pw-record), emits dB level updates
 and transcripts (via `whisperctl`) as JSON lines on stdout, and reads `stop` /
-`cancel` commands from stdin.
+`cancel` / `pause` / `resume` commands from stdin. The mic is closed while paused.
 
 Audio is kept in one growing window that is transcribed again as you talk
 (`partial`), so whisper sees the whole sentence, pauses included. The window is
@@ -151,6 +151,25 @@ def transcribe_frames(whisperctl: str, frames: list[bytes], fast: bool) -> str |
         wav_path.unlink(missing_ok=True)
 
 
+def start_recording(pw_record: str) -> subprocess.Popen[bytes]:
+    return subprocess.Popen(
+        [pw_record, "--raw", "--latency=30ms", "--rate=16000", "--channels=1", "--format=s16", "-"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def end_recording(proc: subprocess.Popen[bytes]) -> None:
+    if proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=1.0)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    if proc.stdout is not None:
+        proc.stdout.close()
+
+
 def main() -> int:
     pw_record = shutil.which("pw-record")
     if not pw_record:
@@ -163,6 +182,7 @@ def main() -> int:
 
     stop_mode: dict[str, str | None] = {"mode": None}
     proc_holder: dict[str, subprocess.Popen[bytes] | None] = {"proc": None}
+    paused = threading.Event()
 
     def trigger_stop(mode: str) -> None:
         if stop_mode["mode"] is None or mode == "cancel":
@@ -187,6 +207,10 @@ def main() -> int:
                 if cmd == "stop":
                     trigger_stop("stop")
                     return
+                if cmd == "pause":
+                    paused.set()
+                elif cmd == "resume":
+                    paused.clear()
         except OSError:
             pass
         trigger_stop("stop")
@@ -230,11 +254,7 @@ def main() -> int:
 
     wake_lock = hold_wake_listener()
 
-    proc = subprocess.Popen(
-        [pw_record, "--raw", "--latency=30ms", "--rate=16000", "--channels=1", "--format=s16", "-"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    )
+    proc = start_recording(pw_record)
     proc_holder["proc"] = proc
     assert proc.stdout is not None
 
@@ -248,6 +268,22 @@ def main() -> int:
 
     try:
         while stop_mode["mode"] is None:
+            if paused.is_set():
+                # settle what was said so far, and close the mic until resumed
+                if window:
+                    work_q.put(("commit", window))
+                    window = []
+                    levels = []
+                pre_roll.clear()
+                end_recording(proc)
+                while paused.is_set() and stop_mode["mode"] is None:
+                    time.sleep(0.03)
+                if stop_mode["mode"] is not None:
+                    break
+                proc = start_recording(pw_record)
+                proc_holder["proc"] = proc
+                assert proc.stdout is not None
+
             chunk = proc.stdout.read(FRAME_BYTES)
             if len(chunk) < FRAME_BYTES:
                 break
@@ -308,12 +344,7 @@ def main() -> int:
                 heard_since_partial = False
                 work_q.put(("partial", list(window)))
     finally:
-        if proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(timeout=1.0)
-            except subprocess.TimeoutExpired:
-                proc.kill()
+        end_recording(proc)
         if wake_lock is not None:
             wake_lock.close()
 

@@ -539,8 +539,8 @@ function M.setup()
       dictate.listen()
     end, { desc = '[C]hat [D]ictate (voice) , again to edit it' })
     map('n', '<leader>cx', function()
-      dictate.cancel()
-    end, { desc = '[C]hat cancel dictation' })
+      dictate.pause_or_cancel()
+    end, { desc = '[C]hat pause / resume dictation , xx cancels' })
   end
   map('n', '<leader>fc', M.pick, { desc = '[F]ind [C]hats' })
 end
