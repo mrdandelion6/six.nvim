@@ -13,7 +13,7 @@ each CLI's keymaps and `<leader>fe` entries are only made when it's installed. w
 | `<leader>cco`                     | open a new claude chat in the cwd                                                                                                |
 | `<leader>cs`                      | restart the claude in this buffer and resume the same chat , see [restarting](#restarting)                                       |
 | `<leader>cac`                     | continue the cwd's last agy chat (`agy --continue`) , in a terminal buffer in the current window                                 |
-| `<leader>car`                     | resume an agy session in the cwd (`agy --resume`)                                                                                |
+| `<leader>car`                     | agy's own resume picker (types `/resume` into a new chat) , it lists every folder's sessions                                     |
 | `<leader>cao`                     | open a new agy chat in the cwd                                                                                                   |
 | `<leader>cm`                      | mark the current claude or agy chat buffer as the "main" chat (defaults to the first chat opened)                                |
 | `<leader>cd`                      | start voice dictation to the current chat (or the main chat) in a small auto-growing float; again to move in and edit the text   |
@@ -25,7 +25,7 @@ each CLI's keymaps and `<leader>fe` entries are only made when it's installed. w
 
 when claude started by the keymaps (or `:terminal claude`) quits cleanly , ex. `/exit` , its buffer is deleted the same way as `<C-d>` in `<leader>fc`: the window shows the alternate buffer , another one , or oil. a non zero exit keeps the buffer so the error can be read. claude started from a shell drops back to that shell instead.
 
-resume and continue only look at the cwd's chats. for another folder (or a marked one) , use `<leader>fe` → `cr`.
+resume and continue only look at the cwd's chats (agy's resume picker shows them all). for another folder (or a marked one) , use `<leader>fe` → `cr`.
 
 ## voice dictation & main chat
 

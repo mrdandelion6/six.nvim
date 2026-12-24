@@ -6,7 +6,9 @@
 --   prompt_flag  flag that adds to the system prompt (the nvim skill's prompt) ,
 --                nil if the CLI has none
 --   continue     args for the cwd's last chat
---   resume       args for the CLI's own session picker
+--   resume       args for the CLI's own session picker , if it has some
+--   resume_cmd   else: the command typed into a new chat to open the picker , once
+--                the text `ready` is on screen
 --   proc         true if a process name is this CLI (for terminals started by hand)
 --   color        rgb for the picker's text and nerd font tags
 --   nerd_icon    nerd font glyph , icon_font: glyph in SixNvimIcons.ttf ,
@@ -35,7 +37,9 @@ M.list = {
     desc_name = '[A]GY',
     prompt_flag = nil,
     continue = { '--continue' },
-    resume = { '--resume' },
+    -- its --resume needs an id , and -i '/resume' goes to a skill of that name
+    resume_cmd = '/resume',
+    ready = '? for shortcuts',
     proc = function(name)
       return name == 'agy' or name:match '^agy%.' ~= nil
     end,

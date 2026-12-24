@@ -148,9 +148,41 @@ function M.start(name, opts)
   return buf
 end
 
--- the CLI's own session picker , for the sessions started in `cwd`
+-- type `cmd` into the new chat in `buf` once the text `ready` shows up. never
+-- blind: a new folder's trust prompt would take the <CR> as a yes
+local function type_when_ready(buf, ready, cmd)
+  local chan = vim.bo[buf].channel
+  local tries = 0
+  local function check()
+    if not vim.api.nvim_buf_is_valid(buf) or vim.fn.jobwait({ chan }, 0)[1] ~= -1 then
+      return
+    end
+    local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n')
+    if text:find(ready, 1, true) then
+      pcall(vim.fn.chansend, chan, cmd)
+      vim.defer_fn(function()
+        pcall(vim.fn.chansend, chan, '\r')
+      end, 150)
+      return
+    end
+    tries = tries + 1
+    if tries < 300 then
+      vim.defer_fn(check, 100)
+    else
+      vim.notify('Chat not ready , type ' .. cmd .. ' yourself', vim.log.levels.WARN)
+    end
+  end
+  check()
+end
+
+-- the CLI's own session picker. claude's lists the sessions started in `cwd` ,
+-- agy's all of them
 function M.resume(name, cwd)
-  M.start(name, { cwd = cwd, args = clis.get(name).resume })
+  local cli = clis.get(name)
+  local buf = M.start(name, { cwd = cwd, args = cli.resume })
+  if buf and cli.resume_cmd then
+    type_when_ready(buf, cli.ready, cli.resume_cmd)
+  end
 end
 
 -- the last session started in `cwd` , no picker
