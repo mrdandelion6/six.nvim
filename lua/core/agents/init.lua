@@ -438,7 +438,7 @@ local function on_wrapper_osc(ev)
     local name = b.agent
     b.agent_cwd = nil
     b.agent_token = nil
-    -- a <leader>ccs restart: run claude again in the same shell
+    -- a <leader>cs restart: run claude again in the same shell
     if b.agent_restart then
       b.agent_restart = nil
       if name == 'claude' then
@@ -489,9 +489,9 @@ function M.setup()
     end, { desc = what .. ' [R]esume in cwd' })
   end
   if clis.installed 'claude' then
-    map('n', '<leader>ccs', function()
+    map('n', '<leader>cs', function()
       M.restart()
-    end, { desc = '[C]hat [C]laude re[S]tart this one , same chat' })
+    end, { desc = '[C]hat re[S]tart this claude , same chat' })
   end
 
   -- an agent run straight in a terminal (the keymaps here , or
@@ -508,7 +508,7 @@ function M.setup()
       if not chat or vim.v.event.status ~= 0 then
         return
       end
-      -- a <leader>ccs restart starts it again instead
+      -- a <leader>cs restart starts it again instead
       local restart = vim.b[ev.buf].agent_restart
       vim.b[ev.buf].agent_restart = nil
       -- after TermClose is done , not from inside it
