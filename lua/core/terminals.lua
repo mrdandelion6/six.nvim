@@ -4,6 +4,9 @@
 --    <bufnr>  <cwd>  [name]  <what runs in it>
 -- most recently used first , the current one last.
 -- :TermName <name> names the current terminal (no name clears it)
+--
+-- also keeps track of which terminals are in an ssh session (M.ssh) , for the
+-- [user@host] in the winbar
 local M = {}
 
 -- bumped on each terminal enter , so the picker can sort by last use
@@ -218,7 +221,49 @@ function M.pick()
   })
 end
 
+-- "user@host" while terminal `buf` is in an ssh session , else nil
+function M.ssh(buf)
+  local s = vim.b[buf].term_ssh
+  return s and (s.user .. '@' .. s.host) or nil
+end
+
+-- the ssh function in shell/nvim.bash and nvim.fish sends OSC 51 "ssh:start;<user>;<host>"
+-- and "ssh:exit" (shell/bin/notify_nvim). <host> is the name given to ssh , so the
+-- machine's own hostname replaces it if its shell sends one: fish does , with its folder
+-- (OSC 7 , file://<hostname>/<folder>). only the first one counts , a second ssh from in
+-- there would change the host but not the user
+local function on_term_request(buf, seq)
+  local user, host = seq:match '^\27%]51;ssh:start;([^;]*);([^;]*)$'
+  if user then
+    vim.b[buf].term_ssh = { user = user, host = host, from_remote = false }
+  elseif seq:match '^\27%]51;ssh:exit' then
+    vim.b[buf].term_ssh = nil
+  else
+    local s = vim.b[buf].term_ssh
+    local hostname = s and not s.from_remote and seq:match '^\27%]7;file://([%w._-]+)/'
+    if not hostname then
+      return
+    end
+    -- short name , like the prompt shows
+    s.host = hostname:match '^[^.]+' or hostname
+    s.from_remote = true
+    vim.b[buf].term_ssh = s
+  end
+  require('core.agents').refresh_bars { 'winbar' }
+end
+
 function M.setup()
+  vim.api.nvim_create_autocmd('TermRequest', {
+    desc = 'Track ssh sessions in terminals , for the winbar',
+    group = vim.api.nvim_create_augroup('terminals_ssh', { clear = true }),
+    callback = function(ev)
+      local seq = type(ev.data) == 'table' and ev.data.sequence or vim.v.termrequest
+      if type(seq) == 'string' then
+        on_term_request(ev.buf, seq)
+      end
+    end,
+  })
+
   vim.api.nvim_create_autocmd({ 'TermOpen', 'BufEnter' }, {
     desc = 'Remember when each terminal was last used , for <leader>ft',
     group = vim.api.nvim_create_augroup('terminals_last_used', { clear = true }),

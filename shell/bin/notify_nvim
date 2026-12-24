@@ -3,5 +3,29 @@
 # (sends an OSC 51 escape sequence that the neovim config listens for , see statusline.lua).
 # the shells call this from a hook whenever the directory changes (shell/nvim.bash ,
 # shell/nvim.fish). nvim links it into ~/.local/bin on startup (core/links.lua)
-[ -n "${NVIM:-}" ] && printf '\033]51;%s\007' "$PWD"
+#
+# the shells' ssh function also uses it to tell neovim about ssh sessions , for the
+# [user@host] in the winbar (core/terminals.lua):
+#   notify_nvim ssh-start <ssh args>   sends "ssh:start;<user>;<host>"
+#   notify_nvim ssh-exit               sends "ssh:exit"
+[ -n "${NVIM:-}" ] || exit 0
+
+case "${1-}" in
+    ssh-start)
+        shift
+        # -G only prints the settings ssh would use (~/.ssh/config included). nothing comes
+        # out for calls that don't connect (ex. ssh -V). "host" is the name as typed , older
+        # versions of ssh only print "hostname" , which can be an ip
+        ssh -G "$@" 2>/dev/null </dev/null | awk '
+            $1 == "user" { user = $2 }
+            $1 == "host" { host = $2 }
+            $1 == "hostname" { hostname = $2 }
+            END {
+                if (host == "") host = hostname
+                if (user != "" && host != "") printf "\033]51;ssh:start;%s;%s\007", user, host
+            }'
+        ;;
+    ssh-exit) printf '\033]51;ssh:exit\007' ;;
+    *) printf '\033]51;%s\007' "$PWD" ;;
+esac
 exit 0

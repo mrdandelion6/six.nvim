@@ -14,9 +14,25 @@ _notify_nvim_hook() {
         _last_pwd=$PWD
         notify_nvim
     fi
+    # back at the prompt , so the ssh session (see ssh below) is over
+    if [[ -n ${_nvim_ssh-} ]]; then
+        _nvim_ssh=
+        notify_nvim ssh-exit
+    fi
     return $status
 }
 PROMPT_COMMAND="_notify_nvim_hook${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+
+# tell neovim about ssh sessions , for the [user@host] in the winbar. the hook above
+# says when it's over , since ctrl-c at the password prompt would end this function early.
+# not in pipes or in the background , those aren't sessions
+ssh() {
+    if [[ -t 0 && -t 1 && $BASH_SUBSHELL == 0 ]]; then
+        _nvim_ssh=1
+        notify_nvim ssh-start "$@"
+    fi
+    command ssh "$@"
+}
 
 # claude and agy through the nvim_agent wrapper , which tells neovim when they start
 # and quit and gives claude the nvim skill's prompt. only if nvim linked it (one of

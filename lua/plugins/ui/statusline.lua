@@ -40,8 +40,9 @@ return {
       -- fires for every OSC the terminal sends (ex. fish's OSC 7 and window titles) ,
       -- so anything that isn't OSC 51 returns nil and is ignored
       local pwd = request:match '^\27%]51;(.*)$'
-      -- "agent:start;..." / "agent:exit" are for core/agents , not a pwd
-      if not pwd or pwd:match '^agent:' then
+      -- "agent:start;..." / "agent:exit" are for core/agents and "ssh:start;..." /
+      -- "ssh:exit" for core/terminals , not a pwd
+      if not pwd or pwd:match '^agent:' or pwd:match '^ssh:' then
         return nil
       end
       -- home as ~ , on linux (/home/me) and msys2 (/c/Users/me)
@@ -171,6 +172,20 @@ return {
       }
     end
 
+    -- [user@host] before the name while the terminal is in an ssh session
+    -- (core/terminals.lua). lime green , dimmed in the other windows like [bufnr]
+    local function ssh_session(color)
+      return {
+        function()
+          local ssh = require('core.terminals').ssh(vim.api.nvim_get_current_buf())
+          -- a lone % means something in a statusline
+          return ssh and '[' .. ssh:gsub('%%', '%%%%') .. ']' or ''
+        end,
+        color = color,
+        padding = { left = 1, right = 0 },
+      }
+    end
+
     local function lerp_rgb(a, b, t)
       local r = math.floor(a[1] + (b[1] - a[1]) * t + 0.5)
       local g = math.floor(a[2] + (b[2] - a[2]) * t + 0.5)
@@ -232,13 +247,14 @@ return {
       return { fg = fg, bg = 'NONE' }
     end
 
-    local function winbar_config(color)
+    local function winbar_config(color, ssh_color)
       return {
         lualine_a = {},
         lualine_b = {},
         lualine_c = {
           buf_number(color),
           dict_mic(color),
+          ssh_session(ssh_color),
           file_name_winbar,
         },
         lualine_x = {},
@@ -266,6 +282,9 @@ return {
       local dark_see_through = mode == 'dark' and theme.transparent
       file_name_winbar.color = { fg = dark_see_through and '#b8c0cc' or '#364140', bg = 'NONE' }
       local inactive_bufnr = dark_see_through and '#c0667e' or '#80394b'
+      -- lime so it pops next to the red [bufnr] , darker on a white background
+      local ssh_lime = mode == 'light' and '#4c9a00' or '#a6ff00'
+      local inactive_ssh = dark_see_through and '#8fc93a' or '#5f8f1a'
       local diff = mode == 'light'
           and { added = '#4e8a1e', modified = '#1f6fbf', removed = '#d43a39' }
         or { added = '#98be65', modified = '#51afef', removed = '#ff6c6b' }
@@ -420,8 +439,14 @@ return {
             },
           },
         },
-        winbar = winbar_config { fg = colors.vibrant_red, bg = 'NONE', gui = 'bold' },
-        inactive_winbar = winbar_config { fg = inactive_bufnr, bg = 'NONE', gui = 'bold' },
+        winbar = winbar_config(
+          { fg = colors.vibrant_red, bg = 'NONE', gui = 'bold' },
+          { fg = ssh_lime, bg = 'NONE', gui = 'bold' }
+        ),
+        inactive_winbar = winbar_config(
+          { fg = inactive_bufnr, bg = 'NONE', gui = 'bold' },
+          { fg = inactive_ssh, bg = 'NONE', gui = 'bold' }
+        ),
       }
     end)
     vim.opt.termguicolors = true

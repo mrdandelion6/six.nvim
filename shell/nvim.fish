@@ -12,6 +12,24 @@ end
 # once at startup , like the first prompt does in bash
 notify_nvim
 
+# tell neovim about ssh sessions , for the [user@host] in the winbar. the next prompt
+# says when it's over , since ctrl-c at the password prompt would end the function early.
+# not in pipes , those aren't sessions , or in scripts , which have no prompt
+if status is-interactive
+    function ssh --wraps ssh --description 'ssh , and tell neovim about the session'
+        if isatty stdin; and isatty stdout
+            set -g _nvim_ssh 1
+            notify_nvim ssh-start $argv
+        end
+        command ssh $argv
+    end
+    function _nvim_ssh_exit --on-event fish_prompt --description 'tell neovim the ssh session is over'
+        set -q _nvim_ssh; or return
+        set -e _nvim_ssh
+        notify_nvim ssh-exit
+    end
+end
+
 # claude and agy through the nvim_agent wrapper , which tells neovim when they start
 # and quit and gives claude the nvim skill's prompt. only if nvim linked it (one of
 # them installed) , and each only if it's installed
