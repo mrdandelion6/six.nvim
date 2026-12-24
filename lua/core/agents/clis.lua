@@ -9,6 +9,10 @@
 --   resume       args for the CLI's own session picker , if it has some
 --   resume_cmd   else: the command typed into a new chat to open the picker , once
 --                the text `ready` is on screen
+--   session_pat  finds the session id in what the CLI prints when it quits
+--   session_flag the flag that resumes that id (for <leader>cs)
+--   clear        keys that clear its input box (core/agents has its own for
+--                claude in vim mode)
 --   proc         true if a process name is this CLI (for terminals started by hand)
 --   color        rgb for the picker's text and nerd font tags
 --   nerd_icon    nerd font glyph , icon_font: glyph in SixNvimIcons.ttf ,
@@ -23,6 +27,9 @@ M.list = {
     prompt_flag = '--append-system-prompt',
     continue = { '--continue' },
     resume = { '--resume' },
+    session_pat = 'claude %-%-resume (%x+%-%x+%-%x+%-%x+%-%x+)',
+    session_flag = '--resume',
+    clear = '\21',
     proc = function(name)
       return name:match '^claude' ~= nil
     end,
@@ -40,6 +47,10 @@ M.list = {
     -- its --resume needs an id , and -i '/resume' goes to a skill of that name
     resume_cmd = '/resume',
     ready = '? for shortcuts',
+    session_pat = 'agy %-%-conversation=(%x+%-%x+%-%x+%-%x+%-%x+)',
+    session_flag = '--conversation',
+    -- one <C-u> only clears one line
+    clear = ('\21'):rep(20),
     proc = function(name)
       return name == 'agy' or name:match '^agy%.' ~= nil
     end,

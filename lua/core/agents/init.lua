@@ -196,37 +196,39 @@ function M.delete(buf)
   require('core.terminals').delete(buf)
 end
 
--- true if an agent CLI runs straight in the terminal of `buf` , not under a shell
+-- the agent CLI's name if it runs straight in the terminal of `buf` , not under
+-- a shell
 local function direct(buf)
   local cmd = vim.api.nvim_buf_get_name(buf):match '^term://.-//%d+:(.*)$' or ''
-  return clis.from_proc(vim.fs.basename(vim.split(cmd, ' ')[1])) ~= nil
+  return clis.from_proc(vim.fs.basename(vim.split(cmd, ' ')[1]))
 end
 
--- the session claude printed when it quit: "claude --resume <id>"
-local function session_id(buf)
+-- the session the CLI printed when it quit , ex. "claude --resume <id>"
+local function session_id(buf, cli)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   for i = #lines, 1, -1 do
-    local id = lines[i]:match 'claude %-%-resume (%x+%-%x+%-%x+%-%x+%-%x+)'
+    local id = lines[i]:match(cli.session_pat)
     if id then
       return id
     end
   end
 end
 
--- the args that bring back the session claude in `buf` just quit. --continue
+-- the args that bring back the session CLI `name` in `buf` just quit. --continue
 -- (the cwd's last chat) if it printed no id , ex. an empty chat
-local function resume_args(buf)
-  local id = session_id(buf)
-  return id and { '--resume', id } or { '--continue' }
+local function resume_args(buf, name)
+  local cli = clis.get(name)
+  local id = session_id(buf, cli)
+  return id and { cli.session_flag, id } or cli.continue
 end
 
--- claude in buffer `old` quit for a restart: start it again in a new buffer ,
+-- the agent in buffer `old` quit for a restart: start it again in a new buffer ,
 -- shown in every window `old` was in , then drop `old`
-local function relaunch(old)
+local function relaunch(old, name)
   local wins = vim.fn.win_findbuf(old)
   local cur = vim.api.nvim_get_current_win()
   local first = vim.list_contains(wins, cur) and cur or wins[1] or false
-  local buf = M.start('claude', { cwd = cwd(old), args = resume_args(old), win = first })
+  local buf = M.start(name, { cwd = cwd(old), args = resume_args(old, name), win = first })
   if not buf then
     return
   end
@@ -248,27 +250,29 @@ local function vim_mode()
   return ok and type(settings) == 'table' and settings.editorMode == 'vim'
 end
 
--- restart claude in buffer `buf` (default: the current one) , like /exit and then
--- `claude --resume <id>` by hand. it clears what's typed in claude's input
--- (in vim mode <Esc> ggdG , else <C-u>) and types /exit. the TermClose (claude
--- run straight in the terminal) or "agent:exit" (claude under a shell) autocmd
+-- restart the agent in buffer `buf` (default: the current one) , like /exit and
+-- then `claude --resume <id>` by hand. it clears what's typed in its input
+-- (claude in vim mode: <Esc> ggdG , else <C-u>) and types /exit. the TermClose (run
+-- straight in the terminal) or "agent:exit" (under a shell) autocmd
 -- in M.setup does the rest. picks up changed settings , skills , mcp servers ...
 function M.restart(buf)
   buf = buf or vim.api.nvim_get_current_buf()
-  if M.kind(buf) ~= 'claude' then
-    vim.notify('Not a claude buffer', vim.log.levels.WARN)
+  local name = M.kind(buf)
+  if not name then
+    vim.notify('Not a chat buffer', vim.log.levels.WARN)
     return
   end
   local chan = vim.bo[buf].channel
   if vim.fn.jobwait({ chan }, 0)[1] ~= -1 then
-    vim.notify('Claude already quit in this buffer', vim.log.levels.WARN)
+    vim.notify('The chat already quit in this buffer', vim.log.levels.WARN)
     return
   end
   local stamp = vim.uv.hrtime()
   vim.b[buf].agent_restart = stamp
   -- each step waits a bit. <Esc> waits longer , or claude reads it and the next
   -- key as one alt key (150ms wasn't enough)
-  local steps = vim_mode() and { '\27', 'ggdGi', '/exit', '\r' } or { '\21', '/exit', '\r' }
+  local steps = name == 'claude' and vim_mode() and { '\27', 'ggdGi', '/exit', '\r' }
+    or { clis.get(name).clear, '/exit', '\r' }
   local wait = 0
   for _, keys in ipairs(steps) do
     vim.defer_fn(function()
@@ -276,11 +280,11 @@ function M.restart(buf)
     end, wait)
     wait = wait + (keys == '\27' and 500 or 150)
   end
-  -- claude didn't quit (ex. a prompt took the keys): a later /exit is a plain one
+  -- it didn't quit (ex. a prompt took the keys): a later /exit is a plain one
   vim.defer_fn(function()
     if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].agent_restart == stamp then
       vim.b[buf].agent_restart = nil
-      vim.notify('Claude did not quit , no restart', vim.log.levels.WARN)
+      vim.notify(clis.get(name).exe .. ' did not quit , no restart', vim.log.levels.WARN)
     end
   end, 15000)
 end
@@ -470,11 +474,12 @@ local function on_wrapper_osc(ev)
     local name = b.agent
     b.agent_cwd = nil
     b.agent_token = nil
-    -- a <leader>cs restart: run claude again in the same shell
+    -- a <leader>cs restart: run the CLI again in the same shell
     if b.agent_restart then
       b.agent_restart = nil
-      if name == 'claude' then
-        local cmd = 'claude ' .. table.concat(resume_args(ev.buf), ' ') .. '\r'
+      local cli = clis.get(name)
+      if cli then
+        local cmd = cli.exe .. ' ' .. table.concat(resume_args(ev.buf, name), ' ') .. '\r'
         vim.schedule(function()
           pcall(vim.fn.chansend, vim.bo[ev.buf].channel, cmd)
         end)
@@ -520,11 +525,9 @@ function M.setup()
       M.resume(name)
     end, { desc = what .. ' [R]esume in cwd' })
   end
-  if clis.installed 'claude' then
-    map('n', '<leader>cs', function()
-      M.restart()
-    end, { desc = '[C]hat re[S]tart this claude , same chat' })
-  end
+  map('n', '<leader>cs', function()
+    M.restart()
+  end, { desc = '[C]hat re[S]tart this one , same chat' })
 
   -- an agent run straight in a terminal (the keymaps here , or
   -- `:terminal claude` / `:terminal agy`) has no shell to go back to , so
@@ -537,6 +540,7 @@ function M.setup()
     group = vim.api.nvim_create_augroup('agent_exit', { clear = true }),
     callback = function(ev)
       local chat = vim.b[ev.buf].agent_cwd or direct(ev.buf)
+      local name = vim.b[ev.buf].agent or direct(ev.buf)
       if not chat or vim.v.event.status ~= 0 then
         return
       end
@@ -549,7 +553,7 @@ function M.setup()
           return
         end
         if restart then
-          relaunch(ev.buf)
+          relaunch(ev.buf, name)
         else
           M.delete(ev.buf)
         end

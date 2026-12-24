@@ -11,7 +11,7 @@ each CLI's keymaps and `<leader>fe` entries are only made when it's installed. w
 | `<leader>ccc`                     | continue the cwd's last claude chat (`claude --continue`) , in a terminal buffer in the current window                           |
 | `<leader>ccr`                     | claude's own resume picker for the cwd's sessions                                                                                |
 | `<leader>cco`                     | open a new claude chat in the cwd                                                                                                |
-| `<leader>cs`                      | restart the claude in this buffer and resume the same chat , see [restarting](#restarting)                                       |
+| `<leader>cs`                      | restart the claude or agy in this buffer and resume the same chat , see [restarting](#restarting)                                |
 | `<leader>cac`                     | continue the cwd's last agy chat (`agy --continue`) , in a terminal buffer in the current window                                 |
 | `<leader>car`                     | agy's own resume picker (types `/resume` into a new chat) , it lists every folder's sessions                                     |
 | `<leader>cao`                     | open a new agy chat in the cwd                                                                                                   |
@@ -46,12 +46,12 @@ one open chat buffer (claude or agy) is tracked as the **main** chat , defaultin
 
 ## restarting
 
-claude has no restart command , so `<leader>cs` does the `/exit` and `claude --resume <id>` by hand , to pick up changed settings , skills , mcp servers or a claude update. it clears what's typed in claude's input first (`<Esc>` `ggdG` when `editorMode` is `vim` in claude's `settings.json` , else `<C-u>`) , types `/exit` , and reads the session id claude prints when it quits. then:
+claude and agy have no restart command , so `<leader>cs` does the `/exit` and `claude --resume <id>` (`agy --conversation <id>`) by hand , to pick up changed settings , skills , mcp servers or an update. it clears what's typed in the input first (`<Esc>` `ggdG` when `editorMode` is `vim` in claude's `settings.json` , else `<C-u>`) , types `/exit` , and reads the session id printed when it quits. then:
 
-- claude started by the keymaps (or `:terminal claude`): a new buffer resumes the chat , in every window the old one was in , and the old buffer is deleted. its `:TermName` carries over
-- claude started from a shell: the same shell runs `claude --resume <id>`
+- started by the keymaps (or `:terminal claude`): a new buffer resumes the chat , in every window the old one was in , and the old buffer is deleted. its `:TermName` carries over
+- started from a shell: the same shell runs the resume command
 
-an empty chat prints no id , so it's `--continue` instead. if claude doesn't quit within 15s (ex. a prompt took the keys) it gives up , and a later `/exit` is a plain one.
+an empty chat prints no id , so it's `--continue` instead. if it doesn't quit within 15s (ex. a prompt took the keys) it gives up , and a later `/exit` is a plain one.
 
 ## how an agent knows it's inside nvim
 
