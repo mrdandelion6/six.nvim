@@ -1222,10 +1222,13 @@ return {
     })
 
     -- run `fn` once a picker has closed. closing queues a stopinsert in
-    -- fzf-lua , so wait for that first (same as the memory picker above)
+    -- fzf-lua , so wait for that first (same as the memory picker above). the
+    -- hack (only there when opened from a terminal buffer) runs its callback in
+    -- an autocmd , where other autocmds don't fire and oil's buffer stays empty.
+    -- schedule_wrap gets `fn` out of it
     local function after_picker_close(fn)
       if _G.fzf_lua_stopinsert_hack then
-        _G.fzf_lua_stopinsert_hack(fn)
+        _G.fzf_lua_stopinsert_hack(vim.schedule_wrap(fn))
       else
         vim.schedule(fn)
       end
