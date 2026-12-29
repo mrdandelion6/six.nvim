@@ -539,6 +539,11 @@ function M.setup()
     desc = 'Delete a chat terminal buffer when its agent quits',
     group = vim.api.nvim_create_augroup('agent_exit', { clear = true }),
     callback = function(ev)
+      -- a plain `:terminal` shell that exits with 0 is already deleted here ,
+      -- by nvim's own TermClose autocmd that runs before this one
+      if not vim.api.nvim_buf_is_valid(ev.buf) then
+        return
+      end
       local chat = vim.b[ev.buf].agent_cwd or direct(ev.buf)
       local name = vim.b[ev.buf].agent or direct(ev.buf)
       if not chat or vim.v.event.status ~= 0 then
