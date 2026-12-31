@@ -20,7 +20,7 @@ each CLI's keymaps and `<leader>fe` entries are only made when it's installed. w
 | `<CR>` (normal , while dictating) | send the dictation , from any buffer                                                                                             |
 | `<leader>cx`                      | pause voice dictation , again to resume                                                                                          |
 | `<leader>cxx`                     | cancel voice dictation without sending (the second `x` within `timeoutlen` , 300ms)                                              |
-| `<leader>fc`                      | pick an open claude or antigravity (`agy`) chat (with claude / agy icons). `<C-d>` deletes it , `<C-s>` sets it as main          |
+| `<leader>fc`                      | pick an open claude or antigravity (`agy`) chat (with claude / agy icons) , most recently used first , the current one last. `<C-d>` deletes it , `<C-s>` sets it as main          |
 | `<leader>fe` → `cc`/`cr`/`co`, `ac`/`ar`/`ao` | the same continue / resume / open in the picked folder for claude or agy. works from `:Marks` too                    |
 
 when claude started by the keymaps (or `:terminal claude`) quits cleanly , ex. `/exit` , its buffer is deleted the same way as `<C-d>` in `<leader>fc`: the window shows the alternate buffer , another one , or oil. a non zero exit keeps the buffer so the error can be read. claude started from a shell drops back to that shell instead.

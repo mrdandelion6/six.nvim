@@ -2,7 +2,7 @@
 -- <leader>ft picks one of the open terminal buffers. agent chat terminals are left
 -- out , <leader>fc (core/agents) has those. each row is
 --    <bufnr>  <cwd>  [name]  <what runs in it>
--- most recently used first , the current one last.
+-- most recently used first , the current one last and grayed out.
 -- :TermName <name> names the current terminal (no name clears it)
 --
 -- also keeps track of which terminals are in an ssh session (M.ssh) , for the
@@ -95,9 +95,35 @@ local function folder(buf)
   return vim.fn.fnamemodify(dir, ':~')
 end
 
--- the listed terminal buffers that aren't agent chats , most recently used first
--- and the current one last. fzf-lua's own terminal is unlisted , so it's out
-function M.list()
+-- sort terminal buffers for a picker: most recently used first and `cur` (the one
+-- we're already on) last , so <Enter> right away swaps to the previous one
+function M.sort(list, cur)
+  table.sort(list, function(a, b)
+    if (a == cur) ~= (b == cur) then
+      return b == cur
+    end
+    local ta, tb = vim.b[a].term_last_used or 0, vim.b[b].term_last_used or 0
+    if ta ~= tb then
+      return ta > tb
+    end
+    return a > b
+  end)
+  return list
+end
+
+-- a function giving the buffer shown in the current window. call this before
+-- opening a picker: its rows are built (and rebuilt on reload) with fzf's own
+-- window focused , where the current buffer is fzf's
+function M.origin()
+  local win = vim.api.nvim_get_current_win()
+  return function()
+    return vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) or nil
+  end
+end
+
+-- the listed terminal buffers that aren't agent chats , sorted by M.sort. `cur`
+-- defaults to the current buffer. fzf-lua's own terminal is unlisted , so it's out
+function M.list(cur)
   local agents = require 'core.agents'
   local skip = {}
   if agents.available() then
@@ -116,18 +142,7 @@ function M.list()
       table.insert(list, buf)
     end
   end
-  local cur = vim.api.nvim_get_current_buf()
-  table.sort(list, function(a, b)
-    if (a == cur) ~= (b == cur) then
-      return b == cur
-    end
-    local ta, tb = vim.b[a].term_last_used or 0, vim.b[b].term_last_used or 0
-    if ta ~= tb then
-      return ta > tb
-    end
-    return a > b
-  end)
-  return list
+  return M.sort(list, cur or vim.api.nvim_get_current_buf())
 end
 
 -- show `buf`: focus a window in this tab that already shows it , else show it
@@ -142,11 +157,12 @@ local function show(buf)
   vim.api.nvim_win_set_buf(0, buf)
 end
 
--- rows with the bufnr and cwd columns lined up
-local function rows()
+-- rows with the bufnr and cwd columns lined up , `cur`'s grayed out
+local function rows(cur)
+  local grey = require('fzf-lua').utils.ansi_codes.grey
   local items, bw, cw = {}, 1, 1
-  for _, buf in ipairs(M.list()) do
-    local item = { buf = tostring(buf), cwd = folder(buf) }
+  for _, buf in ipairs(M.list(cur)) do
+    local item = { current = buf == cur, buf = tostring(buf), cwd = folder(buf) }
     local done = vim.fn.jobwait({ vim.bo[buf].channel }, 0)[1] ~= -1
     local name = vim.b[buf].term_name
     item.what = (name and name ~= '' and name .. '  ' or '')
@@ -157,16 +173,14 @@ local function rows()
   end
   local out = {}
   for _, item in ipairs(items) do
-    table.insert(
-      out,
-      string.rep(' ', bw - #item.buf)
-        .. item.buf
-        .. '  '
-        .. item.cwd
-        .. string.rep(' ', cw - vim.fn.strdisplaywidth(item.cwd))
-        .. '  '
-        .. item.what
-    )
+    local row = string.rep(' ', bw - #item.buf)
+      .. item.buf
+      .. '  '
+      .. item.cwd
+      .. string.rep(' ', cw - vim.fn.strdisplaywidth(item.cwd))
+      .. '  '
+      .. item.what
+    table.insert(out, item.current and grey(row) or row)
   end
   return out
 end
@@ -180,13 +194,15 @@ function M.pick()
   end
   -- each row starts with the buffer number
   local function picked(selected)
-    local buf = tonumber(((selected or {})[1] or ''):match '^%s*(%d+)')
+    local raw = ((selected or {})[1] or ''):gsub('\27%[[%d;]*m', '')
+    local buf = tonumber(raw:match '^%s*(%d+)')
     if buf and vim.api.nvim_buf_is_valid(buf) then
       return buf
     end
   end
+  local origin = M.origin()
   require('fzf-lua').fzf_exec(function(cb)
-    for _, row in ipairs(rows()) do
+    for _, row in ipairs(rows(origin())) do
       cb(row)
     end
     cb()

@@ -344,7 +344,8 @@ function M.set_main(buf)
   M.refresh_bars()
 end
 
--- pick one of the open chat instances and show it in the current window.
+-- pick one of the open chat instances and show it in the current window. most
+-- recently used first , the current one last and grayed out (like <leader>ft).
 -- <C-d> deletes the picked one (M.delete) , <C-s> sets it as main (when dictation is available)
 function M.pick()
   if #M.instances() == 0 then
@@ -352,12 +353,16 @@ function M.pick()
     return
   end
   local has_dictate = dictate.available()
+  local terminals = require 'core.terminals'
+  local grey = require('fzf-lua').utils.ansi_codes.grey
+  local origin = terminals.origin()
   local by_row = {}
   local function rows()
     by_row = {}
+    local cur = origin()
     local cur_main = has_dictate and M.main() or nil
     local items, tw, bw, fw = {}, 1, 1, 1
-    for _, buf in ipairs(M.instances()) do
+    for _, buf in ipairs(terminals.sort(M.instances(), cur)) do
       local kind = M.kind(buf) or 'claude'
       local tag, colored_tag = agent_tag(kind)
       local is_main = has_dictate and buf == cur_main
@@ -397,7 +402,8 @@ function M.pick()
       local prefix = has_dictate and (item.mark .. ' ') or ''
       local colored_prefix = has_dictate and (item.colored_mark .. ' ') or ''
       by_row[vim.trim(prefix .. item.tag .. tail)] = item.buf
-      table.insert(out, colored_prefix .. item.colored_tag .. tail)
+      local row = item.buf == cur and grey(item.tag .. tail) or item.colored_tag .. tail
+      table.insert(out, colored_prefix .. row)
     end
     return out
   end

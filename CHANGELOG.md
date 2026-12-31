@@ -8,6 +8,7 @@
 - **Agy restart**: `<leader>cs` restarts agy chats too , not only claude ones.
 - **Tool repos**: `<leader>gt` is `<leader>gl` for the tools you use , from `common_tool_checks` (an entry like `~/code/tools/*` takes every repo in the folder).
 - **SSH in the winbar**: A terminal in an ssh session shows a lime green `[user@host]` before its name.
+- **Quick swap**: `<leader>ft` and `<leader>fc` list the current one last , grayed out , so `<Enter>` swaps to the last used one.
 
 ### v3.3
 - **Light mode**: `:Theme` (or wezterm's `ctrl+shift+o`) switches between the dark look and a light one for white backgrounds , with its own darker palette in `core/theme/light.lua`. Claude Code in a terminal follows along. See [doc/features/light_mode.md](doc/features/light_mode.md).
